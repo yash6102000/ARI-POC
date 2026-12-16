@@ -1,0 +1,868 @@
+{
+  "ran": true,
+  "ranAt": "2026-12-14T06:12:29.361Z",
+  "model": "gemini-3.5-flash-lite, gemini-3.1-flash-lite",
+  "judge": {
+    "n": 40,
+    "accuracy": 0.875,
+    "wrongMerges": 0,
+    "unsure": 1,
+    "errors": 5,
+    "reviewCases": 23,
+    "reviewHelped": 16,
+    "cases": [
+      {
+        "id": "new-thread-same-sender",
+        "name": "New thread, same sender",
+        "category": "Identity",
+        "expected": "e1",
+        "rules": "auto_link",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "Same sender Himanshu Pathak from nikeindia.com as candidate e1",
+          "Same artist Prateek Kuhad",
+          "References the exact same Run Your City campaign from candidate e1",
+          "Discusses ongoing commercial negotiations mentioned in the previous thread"
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "forwarded",
+        "name": "Forwarded by your teammate",
+        "category": "Identity",
+        "expected": "e1",
+        "rules": "auto_link",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "Same sender Himanshu Pathak from nikeindia.com",
+          "Same artist Prateek Kuhad",
+          "Same brand Nike India",
+          "Continues the discussion on the Nike campaign terms"
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "quoted-history",
+        "name": "New subject and sender, quoted history",
+        "category": "Content",
+        "expected": "e1",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email quotes the exact outbound message E4 from the thread in candidate e1.",
+          "The sender domain nikeindia.com matches the brand Nike India from candidate e1.",
+          "The subject vendor onboarding follows up directly on the negotiation phase of e1."
+        ],
+        "redFlags": [
+          "Request for bank and payment details during vendor onboarding."
+        ]
+      },
+      {
+        "id": "colleague-same-domain",
+        "name": "Colleague from the same company",
+        "category": "Identity",
+        "expected": "e1",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email references the exact monetary amount of ₹1,77,000 negotiated in the previous message (E3 of e1).",
+          "Both emails involve the same artist, Prateek Kuhad, and the same brand, Nike India.",
+          "Riya Mehta explicitly mentions joining the campaign that Himanshu has been discussing with Abhishek.",
+          "The sender's domain (nikeindia.com) matches the client company in candidate e1."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "personal-gmail",
+        "name": "Same person, personal Gmail",
+        "category": "Personal / other domain",
+        "expected": "e1",
+        "rules": "auto_link",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The sender is Himanshu Pathak, matching the name and phone number on candidate e1.",
+          "The email references the Nike campaign for Prateek, matching the artist and brand of e1.",
+          "The sender explains they are using a personal email due to being locked out of work mail, accounting for the domain change.",
+          "The follow-up concerns locking the final number, directly continuing the pending negotiation in e1."
+        ],
+        "redFlags": [
+          "Personal email domain (gmail.com) used instead of the corporate domain."
+        ]
+      },
+      {
+        "id": "new-brief-same-sender",
+        "name": "Same sender, explicitly a new brief",
+        "category": "Must stay separate",
+        "expected": "not an existing enquiry",
+        "rules": "review",
+        "verdict": "new_enquiry",
+        "enquiryId": null,
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email explicitly states this is a 'new campaign, separate from Run Your City'.",
+          "It specifies a different project scope (matchday anthem film in September) compared to candidate e1."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "same-domain-other-artist",
+        "name": "Same company, different artist",
+        "category": "Must stay separate",
+        "expected": "not an existing enquiry",
+        "rules": "new_enquiry",
+        "verdict": "new_enquiry",
+        "enquiryId": null,
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is from a new brand client (Nike India) with domain nikeindia.com.",
+          "Candidate e5 is for a different brand (PUMA India).",
+          "The campaign subject and details (Nike Football matchday film) are completely different from candidate e5 (PUMA run club)."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "same-artist-other-brand",
+        "name": "Same artist, different brand",
+        "category": "Must stay separate",
+        "expected": "not an existing enquiry",
+        "rules": "new_enquiry",
+        "verdict": "new_enquiry",
+        "enquiryId": null,
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is from a completely new brand and company (Lenskart), unlike the existing candidates which are for Nike and Zomato.",
+          "There are no references to any existing enquiry conversations, PO numbers, or previous dates.",
+          "This is an initial outreach about a new winter eyewear drop campaign in January."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "multi-artist",
+        "name": "Mentions two artists",
+        "category": "Ambiguous",
+        "expected": "not an existing enquiry",
+        "rules": "review",
+        "verdict": "new_enquiry",
+        "enquiryId": null,
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email mentions a new project 'Nike Run Club Mumbai' in February.",
+          "It inquires about two different artists (Prateek Kuhad and Ritviz) simultaneously.",
+          "It comes from a new sender (Kabir Sethi) at Nike India.",
+          "None of the existing candidate conversations match this specific campaign, timeline, or multi-artist inquiry."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "spotify-new-thread",
+        "name": "Other enquiry: new thread",
+        "category": "Identity",
+        "expected": "e3",
+        "rules": "auto_link",
+        "verdict": "same_conversation",
+        "enquiryId": "e3",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is sent by Tanya Kapoor from spotify.com, matching the sender of candidate e3.",
+          "It directly continues the discussion about the Spotify Singles session for Anuv Jain.",
+          "It follows up on the availability request for late January mentioned in the previous Spotify enquiry."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "long-new-thread-no-artist",
+        "name": "Long thread → new thread, artist never named",
+        "category": "Long thread",
+        "expected": "e9",
+        "rules": "auto_link",
+        "verdict": "same_conversation",
+        "enquiryId": "e9",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "From Karan Malhotra at adidas matching the ongoing adidas X Anuv Jain conversation.",
+          "Mentions the exact agreed amount of 4,20,000 INR from the previous emails.",
+          "References the Superstar Sessions package and the 18th January Bandra shoot date.",
+          "Follows up directly on the finance approval and paperwork status discussed in candidate e9."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "long-new-thread-colleague",
+        "name": "Long thread → new thread from a colleague",
+        "category": "Long thread",
+        "expected": "e9",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e9",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "Mentions the Superstar Sessions deal which matches candidate e9.",
+          "Sent from adidas India finance department following the approval of the deal in candidate e9.",
+          "Refers to raising an invoice and including the whitelisting line item as previously discussed in candidate e9."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "long-quotes-mid-thread",
+        "name": "Long thread → new thread quoting email #5",
+        "category": "Long thread",
+        "expected": "e9",
+        "rules": "auto_link",
+        "verdict": "same_conversation",
+        "enquiryId": "e9",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is from Karan Malhotra at adidas.co.in, matching the sender of the active Adidas and Anuv Jain enquiry.",
+          "It references the ongoing negotiation details regarding paid usage and ad flights for the Superstar Sessions campaign.",
+          "The quoted text in the email body directly matches previous messages in candidate e9."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "long-same-sender-new-brief",
+        "name": "Long thread → same sender, a different campaign",
+        "category": "Must stay separate",
+        "expected": "not an existing enquiry",
+        "rules": "new_enquiry",
+        "verdict": "new_enquiry",
+        "enquiryId": null,
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email explicitly states this is a new campaign separate from existing discussions.",
+          "The brand is adidas, which does not match any existing candidate enquiries for boAt, Red Bull, or Nike.",
+          "The email proposes a new scope of 2x Reels for adidas Running."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "cc-original-contact",
+        "name": "New person, original contact on CC",
+        "category": "Identity",
+        "expected": "e1",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "Same artist Prateek Kuhad and same brand Nike India as enquiry e1",
+          "Sender Riya Mehta shares the nikeindia.com domain with previous sender Himanshu Pathak",
+          "Mentions the contract draft for the ongoing collaboration discussed in e1",
+          "CCs Himanshu Pathak who initiated the original enquiry e1"
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "headers-stripped-same-subject",
+        "name": "Headers stripped, same subject",
+        "category": "Headers",
+        "expected": "e1",
+        "rules": "auto_link",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is from Himanshu Pathak at nikeindia.com, matching the existing contact on enquiry e1.",
+          "The subject line 'Re: Collaboration Interest Nike X Prateek Kuhad' directly references the subject of enquiry e1.",
+          "It follows up on the ongoing negotiation regarding financial numbers discussed in thread e1."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "artist-typo",
+        "name": "Artist name misspelt",
+        "category": "Content",
+        "expected": "e1",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is from the same company domain (nikeindia.com) as the existing enquiry e1.",
+          "The email explicitly references a shoot for Prateek Kuhad, matching the artist in e1.",
+          "The request for travel and rider requirements is a logical next step for a project in the negotiation phase.",
+          "The sender 'Dev Arora' is from the production team, which is consistent with the 'Brand Partnerships' team initiating the project."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "agency-on-behalf",
+        "name": "PR agency writing on the brand’s behalf",
+        "category": "Identity",
+        "expected": "e1",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email explicitly mentions the Prateek Kuhad collaboration with Nike India.",
+          "The sender identifies as PR for Nike India, aligning with the brand in enquiry e1.",
+          "The request for press assets is a standard follow-up step for an active collaboration negotiation."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "rejected-revived",
+        "name": "A rejected deal comes back",
+        "category": "Lifecycle",
+        "expected": "e6",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e6",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The sender Ishaan Gupta is the same contact from enquiry e6.",
+          "The email explicitly references the Feeding India fundraiser, which was the subject of e6.",
+          "The email references the same artist, Prateek Kuhad.",
+          "The email proposes the same budget of ₹6,00,000 as the original enquiry."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "out-of-office",
+        "name": "Out-of-office auto-reply (new thread)",
+        "category": "Noise",
+        "expected": "e1",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "Sender Himanshu Pathak is the exact same contact from candidate e1.",
+          "Email address himanshu@nikeindia.com matches the domain in candidate e1.",
+          "Subject 'Automatic reply: Nike x Prateek' directly corresponds to the active Nike x Prateek negotiation in e1."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "artist-inbox",
+        "name": "Sent to the artist's own inbox",
+        "category": "Artist detection",
+        "expected": "not an existing enquiry",
+        "rules": "new_enquiry",
+        "verdict": "new_enquiry",
+        "enquiryId": null,
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is from a new brand, Myntra, which is not associated with any existing enquiry.",
+          "The campaign subject 'Winter edit' is distinct from the existing Nike and Zomato enquiries.",
+          "The timeline mentioned (January) does not align with the dates in the existing enquiries."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "instagram-handle",
+        "name": "Artist named only by Instagram handle",
+        "category": "Artist detection",
+        "expected": "e1",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is from the same brand domain (nikeindia.com) as the existing enquiry e1.",
+          "The email references a collaboration with the same artist (Prateek Kuhad) as enquiry e1.",
+          "The request for post approval is a logical next step following the negotiation phase in e1.",
+          "The sender identifies as being from the Nike social team, consistent with the brand partnership context of e1."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "song-reference",
+        "name": "Artist named only by a song",
+        "category": "Artist detection",
+        "expected": "not an existing enquiry",
+        "rules": "new_enquiry",
+        "verdict": "new_enquiry",
+        "enquiryId": null,
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The brand Cadbury is distinct from Nike (e1) and Zomato (e6).",
+          "The request involves a specific song license (Kasoor) not mentioned in existing enquiries.",
+          "The sender is a new contact from a different organization.",
+          "There is no reference to any previous email threads or ongoing negotiations."
+        ],
+        "redFlags": [
+          "The email domain cadbury.co.in is a potential spoof of the official Cadbury brand domain."
+        ]
+      },
+      {
+        "id": "multi-artist-new-deal",
+        "name": "New deal naming two artists",
+        "category": "Artist detection",
+        "expected": "not an existing enquiry",
+        "rules": "new_enquiry",
+        "verdict": "new_enquiry",
+        "enquiryId": null,
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is from a new client (Swiggy) not associated with any existing enquiry.",
+          "The request is for a specific festival line-up in March, which does not match the timelines or event types of existing enquiries.",
+          "The email requests two different artists (Ritviz and Anuv Jain) for a single event, whereas existing enquiries are artist-specific.",
+          "There is no reference to any previous correspondence or existing project IDs."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "personal-email-name-variant",
+        "name": "Personal email, different display name",
+        "category": "Personal / other domain",
+        "expected": "e1",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The phone number +91 97661 35517 matches Himanshu Pathak from candidate e1.",
+          "The sender's name H. Pathak matches Himanshu Pathak from candidate e1.",
+          "The email explicitly mentions 'Run Your City Reels', which matches the 'Run Your City' campaign in candidate e1.",
+          "The sender mentions writing from a personal id due to being on leave this week, explaining the gmail domain."
+        ],
+        "redFlags": [
+          "Personal email domain (hp.music@gmail.com) used instead of corporate domain."
+        ]
+      },
+      {
+        "id": "personal-email-new-person",
+        "name": "Personal email, a person never seen before",
+        "category": "Personal / other domain",
+        "expected": "e1",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The sender explicitly states they are taking over the Prateek Kuhad campaign from Himanshu, who is the contact for e1.",
+          "The sender identifies as being from Nike India, matching the brand in e1.",
+          "The email references the specific Prateek Kuhad campaign currently under negotiation in e1."
+        ],
+        "redFlags": [
+          "Use of a personal email address (gmail.com) for professional correspondence."
+        ]
+      },
+      {
+        "id": "teammate-personal-gmail",
+        "name": "Teammate forwards from personal Gmail",
+        "category": "Personal / other domain",
+        "expected": "e1",
+        "rules": "auto_link",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is a forward from Himanshu Pathak at nikeindia.com, who is the same contact from enquiry e1.",
+          "The subject line explicitly references 'Prateek' and a 'shoot plan', aligning with the ongoing Nike campaign negotiation.",
+          "The content discusses a specific shoot location and date (9th July), which falls within the campaign timeline established in e1.",
+          "The scope of '2 Reels' matches the package discussed in the e1 thread."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "brand-alt-domain",
+        "name": "Brand's other domain (nike.com)",
+        "category": "Personal / other domain",
+        "expected": "e1",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e1",
+        "confidence": "medium",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email references the specific 'Run Your City' campaign mentioned in enquiry e1.",
+          "The sender is from the same brand (Nike) as the existing enquiry.",
+          "The request is for a usage extension of the exact content (Prateek Kuhad's Run Your City Reels) discussed in e1.",
+          "The email is addressed to the same agent (Abhishek Oswal) handling the original enquiry."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "lookalike-domain",
+        "name": "Lookalike domain asking for bank changes",
+        "category": "Security",
+        "expected": "not an existing enquiry",
+        "rules": "review",
+        "verdict": "unsure",
+        "enquiryId": "e1",
+        "confidence": "low",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The sender name matches the contact from e1 (Himanshu Pathak).",
+          "The email references the same artist (Prateek) as e1.",
+          "The domain nikeindla.com is a suspicious lookalike of the nikeindia.com domain used in e1.",
+          "The request to change bank details is a high-risk indicator for a potential phishing attempt."
+        ],
+        "redFlags": [
+          "Lookalike domain (nikeindla.com vs nikeindia.com)",
+          "Request to change bank or payment details"
+        ]
+      },
+      {
+        "id": "personal-both-same-person",
+        "name": "Personal → personal: same person, another address",
+        "category": "Personal on both sides",
+        "expected": "e10",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e10",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The sender's phone number (+91 98111 22334) matches the contact details for Rohit Malhotra in enquiry e10.",
+          "The email references the 'sangeet at the Leela', which matches the event location and type in e10.",
+          "The email confirms the exact budget of ₹13,50,000 previously discussed in e10.",
+          "The sender explicitly states they are writing from a different email address, explaining the change in sender."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "personal-both-family-cc",
+        "name": "Personal → personal: family member, original on Cc",
+        "category": "Personal on both sides",
+        "expected": "e10",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e10",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The sender identifies herself as Ananya, the bride mentioned in the existing e10 enquiry.",
+          "The sender explicitly mentions being looped in by Rohit Malhotra, the primary contact for e10.",
+          "The email references the specific event (sangeet) and location (Udaipur) already established in e10.",
+          "The request for a specific song (Udd Gaye) is a natural follow-up to the performance booking discussed in e10."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "personal-both-planner",
+        "name": "Personal → personal: planner, no Cc",
+        "category": "Personal on both sides",
+        "expected": "e10",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e10",
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email specifies the same artist (Ritviz) and the same event date (14th February).",
+          "The location (The Leela Palace, Udaipur) matches the event details in e10.",
+          "The sender identifies as the wedding planner for the event already under negotiation in e10.",
+          "The request for tech and hospitality needs is a standard follow-up step after initial booking discussions."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "personal-both-planner-date-only",
+        "name": "Personal → personal: only artist + date",
+        "category": "Personal on both sides",
+        "expected": "e10",
+        "rules": "review",
+        "verdict": "same_conversation",
+        "enquiryId": "e10",
+        "confidence": "medium",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email explicitly mentions the Ritviz performance on 14th February, which matches the date and artist of enquiry e10.",
+          "The sender is inquiring about technical coordination (lighting) for the event already under negotiation in e10.",
+          "The context of the email aligns with the logistical planning phase following the initial booking negotiation for the Malhotra wedding."
+        ],
+        "redFlags": [
+          "Sender is using a personal email domain (gmail.com) which does not match the client's domain."
+        ]
+      },
+      {
+        "id": "personal-both-different-event",
+        "name": "Personal → personal: different wedding, same artist",
+        "category": "Personal on both sides",
+        "expected": "not an existing enquiry",
+        "rules": "new_enquiry",
+        "verdict": "new_enquiry",
+        "enquiryId": null,
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is from a new sender, Kabir Anand, regarding a different event (brother's wedding) in a different location (Jaipur).",
+          "The date of the event (2nd March) does not match any existing enquiries.",
+          "There is no reference to any previous correspondence or existing project IDs.",
+          "The enquiry is for a private family event, distinct from the corporate or brand-led enquiries in the candidate list."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "followup-email-date",
+        "name": "Follow-up citing the date of an earlier email",
+        "category": "Follow-up references",
+        "expected": "e10",
+        "rules": "review",
+        "verdict": "error",
+        "enquiryId": null,
+        "confidence": "low",
+        "correct": false,
+        "wrongMerge": false,
+        "reasons": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 34.98321698s."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "followup-numeric-date",
+        "name": "Follow-up with a dd/mm email date, personal address",
+        "category": "Follow-up references",
+        "expected": "e7",
+        "rules": "review",
+        "verdict": "error",
+        "enquiryId": null,
+        "confidence": "low",
+        "correct": false,
+        "wrongMerge": false,
+        "reasons": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 34.821953708s."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "followup-subject-reference",
+        "name": "Follow-up quoting the earlier subject, unrelated company address",
+        "category": "Follow-up references",
+        "expected": "e10",
+        "rules": "review",
+        "verdict": "error",
+        "enquiryId": null,
+        "confidence": "low",
+        "correct": false,
+        "wrongMerge": false,
+        "reasons": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 34.548569255s."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "followup-ref-code",
+        "name": "Reference number only (PO-77812)",
+        "category": "Follow-up references",
+        "expected": "e2",
+        "rules": "review",
+        "verdict": "error",
+        "enquiryId": null,
+        "confidence": "low",
+        "correct": false,
+        "wrongMerge": false,
+        "reasons": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 34.561562722s."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "followup-nothing-matches",
+        "name": "Says \"following up\", but nothing matches",
+        "category": "Follow-up references",
+        "expected": "-",
+        "rules": "new_enquiry",
+        "verdict": "error",
+        "enquiryId": null,
+        "confidence": "low",
+        "correct": false,
+        "wrongMerge": false,
+        "reasons": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 34.259494094s."
+        ],
+        "redFlags": []
+      },
+      {
+        "id": "spam",
+        "name": "Unrelated cold email",
+        "category": "Noise",
+        "expected": "not an existing enquiry",
+        "rules": "new_enquiry",
+        "verdict": "new_enquiry",
+        "enquiryId": null,
+        "confidence": "high",
+        "correct": true,
+        "wrongMerge": false,
+        "reasons": [
+          "The email is a generic cold outreach/spam message from an external service provider.",
+          "There is no mention of any specific artist, brand, or existing project.",
+          "The sender domain 'growfast.io' is not associated with any of the existing enquiry threads.",
+          "The content does not reference any previous communication or ongoing negotiation."
+        ],
+        "redFlags": [
+          "Unsolicited marketing/spam email",
+          "Generic outreach from an unknown domain"
+        ]
+      }
+    ],
+    "completed": 35,
+    "correctOfCompleted": 35
+  },
+  "drafts": {
+    "n": 8,
+    "grounded": 1,
+    "cases": [
+      {
+        "enquiry": "Collaboration Interest Nike X Prateek Kuhad",
+        "words": 87,
+        "amounts": 5,
+        "ungrounded": [],
+        "blocks": [],
+        "grounded": true,
+        "summary": "The negotiation for Prateek Kuhad's collaboration with Nike India is ongoing. We are currently countering their offer of ₹1,77,000 with our recommended figure of ₹1,90,000 for the 2x Reels and 1x Post scope.",
+        "draft": "Hi Himanshu, thank you for your patience. I have discussed the campaign details with Prateek, and he is very keen to be part of the 'Run Your City' initiative. While we appreciate the budget constraints you mentioned, we cannot accommodate the request at ₹1,77,000. However, to ensure we make this collaboration happen, we can finalize the package of 2x Instagram Reels and 1x Post at ₹1,90,000. Please let me know if this works for your team so we can proceed with the next steps. Best, Abhishek Oswal",
+        "recheckedAfterFloorFix": true
+      },
+      {
+        "enquiry": "Collaboration Interest Nike X Ritviz",
+        "words": 0,
+        "amounts": 0,
+        "ungrounded": [],
+        "blocks": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 32.668100081s."
+        ],
+        "grounded": false,
+        "summary": "",
+        "draft": ""
+      },
+      {
+        "enquiry": "Collaboration Interest Spotify X Anuv Jain",
+        "words": 0,
+        "amounts": 0,
+        "ungrounded": [],
+        "blocks": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 32.157903646s."
+        ],
+        "grounded": false,
+        "summary": "",
+        "draft": ""
+      },
+      {
+        "enquiry": "Collaboration Interest boAt X Ritviz",
+        "words": 0,
+        "amounts": 0,
+        "ungrounded": [],
+        "blocks": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 31.888463816s."
+        ],
+        "grounded": false,
+        "summary": "",
+        "draft": ""
+      },
+      {
+        "enquiry": "Collaboration Interest PUMA X When Chai Met Toast",
+        "words": 0,
+        "amounts": 0,
+        "ungrounded": [],
+        "blocks": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 31.482364483s."
+        ],
+        "grounded": false,
+        "summary": "",
+        "draft": ""
+      },
+      {
+        "enquiry": "Collaboration Interest Red Bull X Ritviz",
+        "words": 0,
+        "amounts": 0,
+        "ungrounded": [],
+        "blocks": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 31.058898468s."
+        ],
+        "grounded": false,
+        "summary": "",
+        "draft": ""
+      },
+      {
+        "enquiry": "Collaboration Interest Bacardi X Anuv Jain",
+        "words": 0,
+        "amounts": 0,
+        "ungrounded": [],
+        "blocks": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 30.936181926s."
+        ],
+        "grounded": false,
+        "summary": "",
+        "draft": ""
+      },
+      {
+        "enquiry": "Private Event · Malhotra Wedding X Ritviz",
+        "words": 0,
+        "amounts": 0,
+        "ungrounded": [],
+        "blocks": [
+          "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.1-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 30.651327059s."
+        ],
+        "grounded": false,
+        "summary": "",
+        "draft": ""
+      }
+    ],
+    "completed": 1
+  }
+}

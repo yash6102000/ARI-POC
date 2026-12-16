@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enquiry thread linking</title>
+<meta name="claude:search" content="Technical architecture document for an enquiry desk that files brand emails, including brand-new threads, under the right enquiry. Tabs cover the system architecture block diagram, the linking pipeline, how sender, company and artist are resolved, scoring weights and rules, 43 test scenarios, human review and AI drafting, and evaluation results. Light theme, compact cards, similar to a system design or architecture overview page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f7f9; --card:#ffffff; --sub:#f8f9fb; --border:#e4e6eb; --line:#eef0f3;
+  --ink:#18181b; --muted:#5b5f6a; --faint:#8a8f9a;
+  --purple:#7c3aed; --cyan:#0891b2; --green:#059669; --amber:#d97706; --red:#dc2626;
+  --purple-bg:#f3eefe; --cyan-bg:#e8f6f9; --green-bg:#e7f6f0; --amber-bg:#fdf3e4; --red-bg:#fdecec;
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:12px;line-height:1.55;overflow-x:clip}
+h1,h2,h3,h4{font-family:'Outfit',system-ui,sans-serif;font-weight:700;letter-spacing:-0.01em}
+code,.code-pill{font-family:ui-monospace,'SF Mono',Menlo,monospace}
+a{color:var(--purple)}
+
+header{padding:1.6rem 1.25rem 1.1rem;max-width:1240px;margin:0 auto;border-bottom:1px solid var(--border)}
+.badge{background:var(--purple-bg);color:var(--purple);border:1px solid #e2d6fc;padding:.15rem .55rem;border-radius:999px;font-size:10px;font-weight:600;display:inline-block;margin-bottom:.45rem}
+header h1{font-size:22px;line-height:1.15}
+header p{color:var(--muted);font-size:12.5px;margin-top:.3rem;max-width:760px}
+
+.container{max-width:1240px;margin:0 auto;padding:1rem 1.25rem 2.5rem}
+
+.tabs{display:flex;gap:.25rem;margin-bottom:1.1rem;border-bottom:1px solid var(--border);overflow-x:auto}
+.tab-btn{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font-family:'Outfit',sans-serif;font-size:12.5px;font-weight:600;padding:.45rem .7rem .5rem;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.active{color:var(--purple);border-bottom-color:var(--purple)}
+.tab-btn:focus-visible{outline:2px solid var(--purple);outline-offset:-2px;border-radius:4px}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.65rem;margin-bottom:1.1rem}
+.metric-card{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.7rem .8rem;position:relative;overflow:hidden}
+.metric-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--purple)}
+.metric-card.cyan::before{background:var(--cyan)}
+.metric-card.green::before{background:var(--green)}
+.metric-card.amber::before{background:var(--amber)}
+.metric-card.red::before{background:var(--red)}
+.metric-title{color:var(--muted);font-size:10px;font-weight:600;margin-bottom:.15rem}
+.metric-value{font-size:17px;font-weight:700;font-family:'Outfit',sans-serif;line-height:1.2}
+.metric-desc{font-size:11px;color:var(--muted);margin-top:.2rem}
+
+.diagram-section{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:1rem 1.1rem;margin-bottom:1.1rem}
+.diagram-section h3{font-size:13.5px;margin-bottom:.2rem}
+.diagram-section .sub{color:var(--muted);font-size:11.5px;margin-bottom:.6rem}
+.diagram-container{width:100%;overflow-x:auto;padding:.3rem 0}
+.diagram-container svg{display:block;width:100%;height:auto;min-width:860px}
+.legend{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:.5rem;font-size:10.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:.3rem;vertical-align:-1px;border:1.5px solid}
+
+.arch-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1rem;align-items:start}
+.arch-layout.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:900px){.arch-layout,.arch-layout.even{grid-template-columns:minmax(0,1fr)}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:.95rem 1rem;margin-bottom:1rem}
+.card h2{font-size:14px;margin-bottom:.65rem;display:flex;align-items:center;gap:.45rem;border-bottom:1px solid var(--line);padding-bottom:.45rem}
+.card h2::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--purple);flex:none}
+.card.cyan h2::before{background:var(--cyan)}
+.card.green h2::before{background:var(--green)}
+.card.amber h2::before{background:var(--amber)}
+.card.red h2::before{background:var(--red)}
+.card > p{color:var(--muted);margin-bottom:.6rem}
+.card h4{font-size:12px;margin:.1rem 0 .2rem}
+
+.list-items{list-style:none}
+.list-items li{padding:.5rem 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:.1rem}
+.list-items li:last-child{border-bottom:0}
+.item-title{font-weight:600;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.item-meta{font-size:10px;background:var(--sub);border:1px solid var(--line);padding:.05rem .4rem;border-radius:4px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;white-space:nowrap}
+.item-desc{color:var(--muted);font-size:11.5px}
+.code-pill{background:var(--cyan-bg);padding:.03rem .3rem;border-radius:4px;color:#0e7490;font-size:.92em}
+
+.tech-tag{display:inline-block;background:var(--sub);border:1px solid var(--border);border-radius:6px;padding:.22rem .5rem;margin:.15rem;font-size:11px}
+.schema-box{background:var(--sub);border-radius:8px;padding:.65rem .75rem;margin-bottom:.65rem;border-left:3px solid var(--cyan)}
+.schema-box.amber{border-left-color:var(--amber)}
+.schema-box.green{border-left-color:var(--green)}
+.schema-box.red{border-left-color:var(--red)}
+.schema-box.purple{border-left-color:var(--purple)}
+.schema-title{font-weight:600;margin-bottom:.3rem;font-size:11.5px}
+.schema-box p{color:var(--muted);font-size:11.5px}
+
+.w-row{display:grid;grid-template-columns:minmax(0,9.5rem) minmax(0,1fr) 3rem;gap:.6rem;align-items:center;padding:.38rem 0;border-bottom:1px solid var(--line)}
+.w-row:last-child{border-bottom:0}
+.w-name{font-weight:600;font-size:11.5px}
+.w-name small{display:block;font-weight:400;color:var(--muted);font-size:10.5px;line-height:1.35}
+.w-bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.w-bar span{display:block;height:100%;background:var(--purple);border-radius:4px}
+.w-row.neg .w-bar span{background:var(--red)}
+.w-val{font-family:ui-monospace,Menlo,monospace;font-size:11px;text-align:right}
+.w-row.neg .w-val{color:var(--red)}
+
+.outcomes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin-bottom:1rem}
+@media(max-width:700px){.outcomes{grid-template-columns:minmax(0,1fr)}}
+.outcome{border:1px solid var(--border);border-radius:9px;padding:.65rem .75rem;background:var(--card)}
+.outcome b{font-family:'Outfit',sans-serif;font-size:13px;display:block;margin-bottom:.15rem}
+.outcome p{color:var(--muted);font-size:11.5px}
+.outcome.g{border-top:3px solid var(--green)} .outcome.a{border-top:3px solid var(--amber)} .outcome.c{border-top:3px solid var(--cyan)}
+
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:10.5px;padding:.4rem .5rem;border-bottom:1px solid var(--border);background:var(--sub)}
+td{padding:.4rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+tr.cat td{background:var(--sub);font-family:'Outfit',sans-serif;font-weight:600;font-size:11.5px;color:var(--ink);padding-top:.5rem}
+.pill{display:inline-block;font-size:10px;font-weight:600;padding:.05rem .45rem;border-radius:999px;white-space:nowrap}
+.pill.same{background:var(--cyan-bg);color:#0e7490}
+.pill.linked{background:var(--green-bg);color:#047857}
+.pill.review{background:var(--amber-bg);color:#b45309}
+.pill.new{background:var(--purple-bg);color:var(--purple)}
+.num{font-family:ui-monospace,Menlo,monospace;color:var(--muted);white-space:nowrap}
+
+pre{background:#1f2430;color:#e6e8ee;border-radius:8px;padding:.7rem .8rem;font-size:11px;line-height:1.6;overflow-x:auto}
+pre .c{color:#8b93a7}
+ol.steps{padding-left:1.1rem;color:var(--muted);font-size:11.5px}
+ol.steps li{padding:.2rem 0}
+ol.steps b{color:var(--ink)}
+.note{font-size:10.5px;color:var(--faint);margin-top:.5rem}
+
+/* SVG block diagrams */
+.band{fill:#fafbfc;stroke:#e7e9ee;stroke-width:1}
+.band-label{fill:#18181b;font:600 11px 'Outfit',sans-serif}
+.band-sub{fill:#8a8f9a;font:400 9px 'Plus Jakarta Sans',sans-serif}
+.b{fill:#fff;stroke:#cfd3db;stroke-width:1.3}
+.b.p{stroke:#7c3aed;fill:#faf7ff}
+.b.c{stroke:#0891b2;fill:#f3fbfd}
+.b.g{stroke:#059669;fill:#f2fbf7}
+.b.a{stroke:#d97706;fill:#fffaf2}
+.b.r{stroke:#dc2626;fill:#fff6f6}
+.b.dash{stroke-dasharray:4 3;fill:#fff}
+.t{fill:#18181b;font:600 11px 'Outfit',sans-serif}
+.s{fill:#5b5f6a;font:400 9px 'Plus Jakarta Sans',sans-serif}
+.lbl{fill:#5b5f6a;font:500 9px 'Plus Jakarta Sans',sans-serif}
+.ar{stroke:#9aa1ad;stroke-width:1.3;fill:none;marker-end:url(#ah)}
+.ar.p{stroke:#7c3aed;marker-end:url(#ahp)}
+.ar.g{stroke:#059669;marker-end:url(#ahg)}
+.ar.a{stroke:#d97706;marker-end:url(#aha)}
+.ln{stroke:#9aa1ad;stroke-width:1.3;fill:none}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">System architecture · Enquiry desk prototype</span>
+  <h1>Enquiry thread linking</h1>
+  <p>When a brand starts a fresh email instead of replying, the platform works out who sent it, which company and which artist it is about, and files it under the right enquiry as a new thread. The AI reads every thread of that enquiry, and a person confirms before anything is merged or sent.</p>
+</header>
+
+<div class="container">
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="overview">System Flow &amp; Architecture</button>
+    <button class="tab-btn" data-tab="pipeline">Linking Pipeline</button>
+    <button class="tab-btn" data-tab="identity">Who · Company · Artist</button>
+    <button class="tab-btn" data-tab="scoring">Scoring &amp; Rules</button>
+    <button class="tab-btn" data-tab="scenarios">Scenarios</button>
+    <button class="tab-btn" data-tab="review">Human Review &amp; AI</button>
+    <button class="tab-btn" data-tab="evals">Evaluation &amp; Testing</button>
+  </nav>
+
+  <!-- ───────── 1. OVERVIEW ───────── -->
+  <section id="overview" class="tab-content active">
+    <div class="metrics-grid">
+      <div class="metric-card red"><div class="metric-title">Wrong automatic links</div><div class="metric-value">0</div><div class="metric-desc">At every threshold tested, across 43 scenarios and a 27-email replay.</div></div>
+      <div class="metric-card"><div class="metric-title">Scenarios sorted correctly</div><div class="metric-value">43 / 43</div><div class="metric-desc">13 categories: headers, long threads, personal email, follow-ups, security…</div></div>
+      <div class="metric-card cyan"><div class="metric-title">Artist and company found</div><div class="metric-value">100%</div><div class="metric-desc">From inbox, name, typo, handle, song, domain, signature or the matched conversation.</div></div>
+      <div class="metric-card green"><div class="metric-title">AI drafts grounded</div><div class="metric-value">53 / 53</div><div class="metric-desc">Every ₹ amount and date in a draft traced back to an email.</div></div>
+    </div>
+
+    <div class="diagram-section">
+      <h3>System architecture</h3>
+      <p class="sub">Everything runs in the browser except the AI route, which lives in the dev server so the API key never reaches the page. Email is simulated by a mock mail server.</p>
+      <div class="diagram-container">
+        <svg viewBox="0 0 1100 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Layered architecture: email sources feed the linking engine, which writes to the store; the workspace UI reads the store and calls the AI route on the dev server.">
+          <defs>
+            <marker id="ah" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#9aa1ad"/></marker>
+            <marker id="ahp" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#7c3aed"/></marker>
+            <marker id="ahg" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#059669"/></marker>
+            <marker id="aha" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#d97706"/></marker>
+          </defs>
+
+          <rect class="band" x="10" y="20" width="1080" height="92" rx="10"/>
+          <text class="band-label" x="24" y="60">Email sources</text><text class="band-sub" x="24" y="74">what feeds the inbox</text>
+          <rect class="band" x="10" y="140" width="1080" height="100" rx="10"/>
+          <text class="band-label" x="24" y="184">Linking engine</text><text class="band-sub" x="24" y="198">src/engine · rules, no AI</text>
+          <rect class="band" x="10" y="264" width="1080" height="76" rx="10"/>
+          <text class="band-label" x="24" y="299">State</text><text class="band-sub" x="24" y="313">src/store.ts</text>
+          <rect class="band" x="10" y="356" width="1080" height="92" rx="10"/>
+          <text class="band-label" x="24" y="397">Workspace UI</text><text class="band-sub" x="24" y="411">a person decides here</text>
+          <rect class="band" x="10" y="488" width="1080" height="96" rx="10"/>
+          <text class="band-label" x="24" y="532">Dev server + AI</text><text class="band-sub" x="24" y="546">server/llmPlugin.ts</text>
+
+          <rect class="b" x="150" y="38" width="220" height="56" rx="8"/><text class="t" x="164" y="61">Scenario library</text><text class="s" x="164" y="77">43 test emails · 13 categories</text>
+          <rect class="b" x="387" y="38" width="220" height="56" rx="8"/><text class="t" x="401" y="61">Email stream replay</text><text class="s" x="401" y="77">27 emails from an empty inbox</text>
+          <rect class="b dash" x="623" y="38" width="220" height="56" rx="8"/><text class="t" x="637" y="61">Gmail / Outlook (next)</text><text class="s" x="637" y="77">real connector, not built</text>
+          <rect class="b c" x="860" y="38" width="220" height="56" rx="8"/><text class="t" x="874" y="61">Mock mail server · /mail</text><text class="s" x="874" y="77">compose, reply, deliver to platform</text>
+
+          <path class="ln" d="M260 94 V124 M497 94 V124 M970 94 V124 M220 124 H970"/>
+          <path class="ln" d="M733 94 V124" stroke-dasharray="4 3"/>
+          <path class="ar" d="M220 124 V156"/>
+          <text class="lbl" x="540" y="135">inbound email (headers, from, to, cc, subject, body)</text>
+
+          <rect class="b p" x="150" y="158" width="140" height="64" rx="8"/><text class="t" x="162" y="182">Ingest</text><text class="s" x="162" y="197">header match →</text><text class="s" x="162" y="209">same thread?</text>
+          <rect class="b p" x="308" y="158" width="140" height="64" rx="8"/><text class="t" x="320" y="182">Extract</text><text class="s" x="320" y="197">amounts, phones, refs,</text><text class="s" x="320" y="209">quotes, forwards</text>
+          <rect class="b p" x="466" y="158" width="140" height="64" rx="8"/><text class="t" x="478" y="182">Resolve</text><text class="s" x="478" y="197">who · company ·</text><text class="s" x="478" y="209">artist</text>
+          <rect class="b r" x="624" y="158" width="140" height="64" rx="8"/><text class="t" x="636" y="182">Guardrails</text><text class="s" x="636" y="197">lookalike, payment,</text><text class="s" x="636" y="209">freemail, new brief</text>
+          <rect class="b p" x="782" y="158" width="140" height="64" rx="8"/><text class="t" x="794" y="182">Score &amp; rank</text><text class="s" x="794" y="197">10 signals − 3 penalties</text><text class="s" x="794" y="209">per open enquiry</text>
+          <rect class="b a" x="940" y="158" width="140" height="64" rx="8"/><text class="t" x="952" y="182">Classify</text><text class="s" x="952" y="197">linked · review ·</text><text class="s" x="952" y="209">new enquiry</text>
+          <path class="ar p" d="M290 190 H306"/><path class="ar p" d="M448 190 H464"/><path class="ar p" d="M606 190 H622"/><path class="ar p" d="M764 190 H780"/><path class="ar p" d="M922 190 H938"/>
+
+          <path class="ar p" d="M1010 222 V278"/>
+          <text class="lbl" x="1016" y="256">LinkDecision</text>
+
+          <rect class="b g" x="150" y="280" width="930" height="44" rx="8"/>
+          <text class="t" x="164" y="306">localStorage store</text>
+          <text class="s" x="282" y="306">enquiries · threads · emails · link decisions (signals, rules, candidates) · drafts · outbox · overrides · synced across tabs</text>
+
+          <path class="ar" d="M255 324 V370"/><path class="ar" d="M480 324 V370"/><path class="ar" d="M733 324 V370"/><path class="ar" d="M965 324 V370"/>
+          <path class="ar a" d="M512 370 V326"/><text class="lbl" x="518" y="352">confirm / move / split</text>
+
+          <rect class="b" x="150" y="372" width="220" height="60" rx="8"/><text class="t" x="164" y="395">Enquiry detail</text><text class="s" x="164" y="410">threads with "New thread" dividers,</text><text class="s" x="164" y="422">summary, draft, Why?</text>
+          <rect class="b a" x="387" y="372" width="220" height="60" rx="8"/><text class="t" x="401" y="395">Review queue</text><text class="s" x="401" y="410">uncertain links wait here,</text><text class="s" x="401" y="422">AI second opinion</text>
+          <rect class="b" x="623" y="372" width="220" height="60" rx="8"/><text class="t" x="637" y="395">Evals</text><text class="s" x="637" y="410">scenario grades, threshold sweep,</text><text class="s" x="637" y="422">replay, Gemini eval</text>
+          <rect class="b a" x="860" y="372" width="220" height="60" rx="8"/><text class="t" x="874" y="395">Outbox</text><text class="s" x="874" y="410">sent only after "I've reviewed"</text><text class="s" x="874" y="422">and a confirmed link</text>
+
+          <path class="ar g" d="M1080 402 H1094 V66 H1082"/>
+          <text class="lbl" x="1088" y="256" text-anchor="end" style="fill:#059669" transform="rotate(-90 1088 256)">replies appear in /mail</text>
+
+          <path class="ar p" d="M235 432 V512"/>
+          <path class="ar p" d="M497 432 V466 H262 V512"/>
+          <text class="lbl" x="244" y="456">summary · draft</text>
+          <text class="lbl" x="340" y="480">second opinion</text>
+
+          <rect class="b p" x="150" y="514" width="170" height="56" rx="8"/><text class="t" x="162" y="537">/api/llm route</text><text class="s" x="162" y="552">key stays server-side</text>
+          <rect class="b c" x="340" y="514" width="170" height="56" rx="8"/><text class="t" x="352" y="537">Gemini flash</text><text class="s" x="352" y="552">primary model</text>
+          <rect class="b c" x="530" y="514" width="170" height="56" rx="8"/><text class="t" x="542" y="537">Gemini flash-lite</text><text class="s" x="542" y="552">on quota / overload</text>
+          <rect class="b dash" x="720" y="514" width="170" height="56" rx="8"/><text class="t" x="732" y="537">Grok</text><text class="s" x="732" y="552">only if XAI_API_KEY is set</text>
+          <rect class="b" x="910" y="514" width="170" height="56" rx="8"/><text class="t" x="922" y="537">Rules template</text><text class="s" x="922" y="552">always available</text>
+          <path class="ar" d="M320 542 H338"/><path class="ar" d="M510 542 H528"/><path class="ar" d="M700 542 H718"/><path class="ar" d="M890 542 H908"/>
+          <text class="lbl" x="710" y="504" text-anchor="middle">each step falls through to the next when the previous one fails</text>
+        </svg>
+      </div>
+      <div class="legend">
+        <span><i style="border-color:#7c3aed;background:#faf7ff"></i>Processing</span>
+        <span><i style="border-color:#d97706;background:#fffaf2"></i>Waits for a person</span>
+        <span><i style="border-color:#dc2626;background:#fff6f6"></i>Safety checks</span>
+        <span><i style="border-color:#059669;background:#f2fbf7"></i>Storage / sent mail</span>
+        <span><i style="border-color:#cfd3db;border-style:dashed"></i>Optional or not built yet</span>
+      </div>
+    </div>
+
+    <div class="arch-layout">
+      <div>
+        <div class="card">
+          <h2>End-to-end flow</h2>
+          <ul class="list-items">
+            <li><div class="item-title">1. An email arrives <span class="item-meta">deliverInbound()</span></div><div class="item-desc">From the mock mail server, a test scenario or the replay stream. A real Gmail or Outlook connector would plug in at the same point.</div></li>
+            <li><div class="item-title">2. Same thread? <span class="item-meta">ingest.ts</span></div><div class="item-desc">If its <span class="code-pill">In-Reply-To</span> or <span class="code-pill">References</span> header names a message we have, it joins that thread straight away, even if the subject changed.</div></li>
+            <li><div class="item-title">3. Otherwise, the full linking chain <span class="item-meta">linker.ts</span></div><div class="item-desc">Extract signals, resolve who / company / artist, run safety checks, score every open enquiry, rank, and classify as linked, review or new enquiry.</div></li>
+            <li><div class="item-title">4. Stored as a decision, not a fact <span class="item-meta">store.ts</span></div><div class="item-desc">Every link keeps its signals, rules fired and ranked candidates, so the <b>Why?</b> button can explain it and a person can undo it.</div></li>
+            <li><div class="item-title">5. A person confirms</div><div class="item-desc">Linked threads show "AI linked · needs confirmation". Review items wait in the queue with an AI second opinion. New enquiries are provisional.</div></li>
+            <li><div class="item-title">6. AI writes the summary and draft <span class="item-meta">/api/llm/draft</span></div><div class="item-desc">From every confirmed thread of the enquiry, labelled E1, E2… Every amount, date and citation is checked against the emails.</div></li>
+            <li><div class="item-title">7. A person sends</div><div class="item-desc">Send is blocked until the link is confirmed, no blocking check remains and "I've reviewed this reply" is ticked. The reply lands in the Outbox and in /mail. Nothing leaves the app.</div></li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div class="card cyan">
+          <h2>Stack</h2>
+          <span class="tech-tag">React 19</span><span class="tech-tag">TypeScript</span><span class="tech-tag">Vite 8</span><span class="tech-tag">react-router 7</span><span class="tech-tag">Vitest</span><span class="tech-tag">lucide icons</span><span class="tech-tag">localStorage</span><span class="tech-tag">Gemini API</span><span class="tech-tag">xAI Grok (optional)</span>
+        </div>
+        <div class="card">
+          <h2>Routes</h2>
+          <div class="schema-box purple"><div class="schema-title">/  ·  /enquiries/:id</div><p>Enquiry list (thread and email counts) and enquiry detail with thread dividers.</p></div>
+          <div class="schema-box amber"><div class="schema-title">/review</div><p>Uncertain links: Link to…, Create new enquiry, Not an enquiry.</p></div>
+          <div class="schema-box"><div class="schema-title">/mail</div><p>Mock mail server: compose, reply, scenarios, Deliver all, Replay stream.</p></div>
+          <div class="schema-box green"><div class="schema-title">/evals  ·  /outbox  ·  /settings</div><p>Grades and threshold sweep · sent replies · team, domains, reset demo data.</p></div>
+        </div>
+        <div class="card amber">
+          <h2>What is real, what is simulated</h2>
+          <h4>Real</h4><p class="item-desc">Linking rules, scoring, guardrails, evaluator, grounding checks, Gemini calls for summary, draft and second opinion.</p>
+          <h4 style="margin-top:.5rem">Simulated</h4><p class="item-desc">Email (mock server, nothing is sent), storage (browser only), all data is demo data.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 2. PIPELINE ───────── -->
+  <section id="pipeline" class="tab-content">
+    <div class="diagram-section">
+      <h3>The core case: 10 emails in one thread, then a fresh email</h3>
+      <p class="sub">The new email has no reply headers and never names the artist. The history of the first thread is what places it.</p>
+      <div class="diagram-container">
+        <svg viewBox="0 0 1100 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Thread 1 with 10 emails and thread 2, a fresh email, both land in one enquiry.">
+          <defs><marker id="ah2" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#7c3aed"/></marker></defs>
+          <rect class="b c" x="20" y="20" width="300" height="82" rx="8"/>
+          <text class="t" x="34" y="43">Thread 1 · 10 emails over 3 weeks</text>
+          <text class="s" x="34" y="60">adidas Originals × Anuv Jain · "Superstar Sessions"</text>
+          <text class="s" x="34" y="74">₹3.5L → ₹4.2L agreed · whitelisting · Bandra</text>
+          <text class="s" x="34" y="88">from Karan Malhotra · adidas.co.in</text>
+          <rect class="b a" x="20" y="124" width="300" height="82" rx="8"/>
+          <text class="t" x="34" y="147">Thread 2 · a fresh email, no headers</text>
+          <text class="s" x="34" y="164">Subject: "PO + call sheet"</text>
+          <text class="s" x="34" y="178">"Finance cleared ₹4,20,000 for the Superstar Sessions…"</text>
+          <text class="s" x="34" y="192">The artist is never named</text>
+          <path d="M320 61 H380 V100 H418" fill="none" stroke="#7c3aed" stroke-width="1.3" marker-end="url(#ah2)"/>
+          <path d="M320 165 H380 V130 H418" fill="none" stroke="#7c3aed" stroke-width="1.3" marker-end="url(#ah2)"/>
+          <rect class="b p" x="420" y="20" width="330" height="186" rx="8"/>
+          <text class="t" x="436" y="44">One enquiry: adidas × Anuv Jain</text>
+          <rect class="b" x="436" y="58" width="298" height="40" rx="6"/><text class="t" x="448" y="76" style="font-size:10px">Original thread · 10 emails</text><text class="s" x="448" y="89">digest: 10 emails · Nov 17 → Dec 3 · ₹3.5L → ₹4.2L</text>
+          <line x1="436" y1="114" x2="734" y2="114" stroke="#d97706" stroke-dasharray="4 3"/><rect x="530" y="107" width="110" height="14" rx="7" fill="#fdf3e4"/><text class="lbl" x="585" y="117" text-anchor="middle" style="fill:#b45309">New thread</text>
+          <rect class="b a" x="436" y="128" width="298" height="40" rx="6"/><text class="t" x="448" y="146" style="font-size:10px">PO + call sheet · linked 60%</text><text class="s" x="448" y="159">Confirm · Not related · Why?</text>
+          <text class="s" x="436" y="190">AI context: both threads, E1…E11, older emails shortened</text>
+          <path d="M750 113 H808" fill="none" stroke="#7c3aed" stroke-width="1.3" marker-end="url(#ah2)"/>
+          <rect class="b g" x="810" y="20" width="270" height="186" rx="8"/>
+          <text class="t" x="826" y="44">Why it matched</text>
+          <text class="s" x="826" y="66">• Same sender, Karan Malhotra</text>
+          <text class="s" x="826" y="84">• adidas.co.in is used by no other enquiry</text>
+          <text class="s" x="826" y="102">• ₹4,20,000 = the agreed number</text>
+          <text class="s" x="826" y="120">• Topic words only this thread used</text>
+          <text class="s" x="826" y="138">• Karan's only open conversation</text>
+          <text class="s" x="826" y="162">Sole-conversation rule: bar drops to 50%,</text>
+          <text class="s" x="826" y="176">needs 3+ strong signals to agree</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="diagram-section">
+      <h3>Every email runs the same chain, and a person makes the final call</h3>
+      <p class="sub">A reply in an existing thread is settled by headers. Everything else runs the full chain. Orange boxes wait for a person.</p>
+      <div class="diagram-container">
+        <svg viewBox="0 0 1100 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline: new email, header match, extract, resolve, safety checks, score; then linked, review or new; then person confirms, AI draft, person sends.">
+          <defs><marker id="ah3" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#9aa1ad"/></marker></defs>
+          <rect class="b" x="20" y="40" width="150" height="56" rx="8"/><text class="t" x="34" y="64">New email arrives</text><text class="s" x="34" y="80">mock mail server</text>
+          <rect class="b c" x="200" y="40" width="150" height="56" rx="8"/><text class="t" x="214" y="64">Reply headers</text><text class="s" x="214" y="80">match a thread?</text>
+          <rect class="b p" x="380" y="40" width="150" height="56" rx="8"/><text class="t" x="394" y="64">Extract signals</text><text class="s" x="394" y="80">amounts, refs, quotes</text>
+          <rect class="b p" x="560" y="40" width="150" height="56" rx="8"/><text class="t" x="574" y="64">Resolve</text><text class="s" x="574" y="80">who · company · artist</text>
+          <rect class="b r" x="740" y="40" width="150" height="56" rx="8"/><text class="t" x="754" y="64">Safety checks</text><text class="s" x="754" y="80">11 override rules</text>
+          <rect class="b p" x="920" y="40" width="150" height="56" rx="8"/><text class="t" x="934" y="64">Score &amp; rank</text><text class="s" x="934" y="80">10 signals · margin</text>
+          <path class="ln" marker-end="url(#ah3)" d="M170 68 H198"/>
+          <path class="ln" marker-end="url(#ah3)" d="M350 68 H378"/><text class="lbl" x="357" y="62">no</text>
+          <path class="ln" marker-end="url(#ah3)" d="M530 68 H558"/>
+          <path class="ln" marker-end="url(#ah3)" d="M710 68 H738"/>
+          <path class="ln" marker-end="url(#ah3)" d="M890 68 H918"/>
+
+          <path class="ln" marker-end="url(#ah3)" d="M275 96 V128"/><text class="lbl" x="282" y="116">yes</text>
+          <rect class="b c" x="200" y="130" width="150" height="36" rx="8"/><text class="t" x="214" y="152">Join that thread</text>
+          <path class="ln" marker-end="url(#ah3)" d="M350 148 H555 V188"/><text class="lbl" x="382" y="142">replies go straight to the summary</text>
+
+          <path class="ln" d="M995 96 V118 H1090 V270"/>
+          <path class="ln" marker-end="url(#ah3)" d="M1090 170 H1072"/>
+          <path class="ln" marker-end="url(#ah3)" d="M1090 220 H1072"/>
+          <path class="ln" marker-end="url(#ah3)" d="M1090 270 H1072"/>
+          <rect class="b g" x="920" y="150" width="150" height="40" rx="8"/><text class="t" x="934" y="167">Linked</text><text class="s" x="934" y="181">provisional · ≥ 62%</text>
+          <rect class="b a" x="920" y="200" width="150" height="40" rx="8"/><text class="t" x="934" y="217">Review queue</text><text class="s" x="934" y="231">not attached · 35–62%</text>
+          <rect class="b c" x="920" y="250" width="150" height="40" rx="8"/><text class="t" x="934" y="267">New enquiry</text><text class="s" x="934" y="281">provisional · below 35%</text>
+
+          <path class="ln" d="M920 170 H890 M920 220 H890 M920 270 H890 M890 170 V270"/>
+          <path class="ln" marker-end="url(#ah3)" d="M890 218 H862"/>
+          <rect class="b a" x="700" y="190" width="160" height="56" rx="8"/><text class="t" x="714" y="214">Person confirms</text><text class="s" x="714" y="230">confirm · move · split · not one</text>
+          <path class="ln" marker-end="url(#ah3)" d="M700 218 H642"/>
+          <rect class="b p" x="470" y="190" width="170" height="56" rx="8"/><text class="t" x="484" y="214">AI summary &amp; draft</text><text class="s" x="484" y="230">all threads · numbers checked</text>
+          <path class="ln" marker-end="url(#ah3)" d="M470 218 H412"/>
+          <rect class="b a" x="240" y="190" width="170" height="56" rx="8"/><text class="t" x="254" y="214">Person reviews &amp; sends</text><text class="s" x="254" y="230">to Outbox and /mail</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="arch-layout">
+      <div class="card">
+        <h2>Pipeline steps</h2>
+        <ul class="list-items">
+          <li><div class="item-title">Header match <span class="item-meta">ingest.ts</span></div><div class="item-desc">In-Reply-To / References point at a message we have → same thread. Wins even when the subject changed.</div></li>
+          <li><div class="item-title">Extract signals <span class="item-meta">extract.ts · text.ts</span></div><div class="item-desc">Sender, domain, names, ₹ amounts (₹1,77,000, 9.4L), deliverables, phones, quoted text, references back (an earlier email's date, subject, PO number, "following up"), "new campaign" wording, auto-reply text. Forwards are unwrapped to the original sender.</div></li>
+          <li><div class="item-title">Resolve who, company, artist <span class="item-meta">resolveEntities()</span></div><div class="item-desc">Each answer records how it was found, e.g. "artist: inbox (sent to prateek@oml.in)". See the next tab.</div></li>
+          <li><div class="item-title">Safety checks</div><div class="item-desc">Personal or shared domains, lookalike domains, bank-detail changes, several artists, new-brief wording, auto-replies, closed deals.</div></li>
+          <li><div class="item-title">Retrieve, score, rank <span class="item-meta">scoreCandidate()</span></div><div class="item-desc">Every open enquiry is scored from 10 weighted signals minus 3 penalties, then ranked. The margin to the runner-up matters as much as the top score.</div></li>
+          <li><div class="item-title">Classify <span class="item-meta">runLinker()</span></div><div class="item-desc">Linked (provisional), review, or a provisional new enquiry. Override rules can only make a decision more cautious, never less.</div></li>
+          <li><div class="item-title">Human review</div><div class="item-desc">One click: confirm, move to another enquiry, split out into a new one, or "not an enquiry". Every override is logged.</div></li>
+        </ul>
+      </div>
+      <div>
+        <div class="card cyan">
+          <h2>What the AI reads</h2>
+          <div class="schema-box"><div class="schema-title">Per thread</div><p>A digest: email count, date range, offer range, topics.</p></div>
+          <div class="schema-box"><div class="schema-title">Long threads (6+ emails)</div><p>First email in full, older ones as one line each with their amount, the latest four in full.</p></div>
+          <div class="schema-box amber"><div class="schema-title">Left out</div><p>Review items until a person links them. Unconfirmed threads are marked as such.</p></div>
+          <p class="note">The eye icon on an enquiry shows this exact packet.</p>
+        </div>
+        <div class="card green">
+          <h2>Why topic words matter</h2>
+          <p class="item-desc">The system keeps the words each enquiry's history uses that no other open enquiry uses: "Superstar Sessions", "whitelisting", "Bandra". The longer the thread, the more there are, so a new email that never names the artist can still find its conversation. People, brand and artist names are excluded; other signals count them.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 3. IDENTITY ───────── -->
+  <section id="identity" class="tab-content">
+    <div class="arch-layout even">
+      <div class="card">
+        <h2>Who sent it</h2>
+        <ul class="list-items">
+          <li><div class="item-title">Same address as someone on the enquiry <span class="item-meta">1.0</span></div></li>
+          <li><div class="item-title">Same phone in the signature, new address <span class="item-meta">0.8</span></div></li>
+          <li><div class="item-title">A known contact on To / Cc <span class="item-meta">0.7</span></div></li>
+          <li><div class="item-title">Same display name, different address <span class="item-meta">0.6</span></div></li>
+          <li><div class="item-title">Similar name: "H. Pathak" ≈ "Himanshu Pathak" <span class="item-meta">0.5</span></div></li>
+          <li><div class="item-title">Names a known contact: "Himanshu asked me to…" <span class="item-meta">0.4</span></div></li>
+          <li><div class="item-desc">Forwarded email: the original sender is used. A teammate on Gmail (matched by name to the team list) is internal, never a brand.</div></li>
+        </ul>
+      </div>
+      <div class="card cyan">
+        <h2>Which company</h2>
+        <ul class="list-items">
+          <li><div class="item-title">Registered domain</div><div class="item-desc">nikeindia.com and nike.com are both Nike.</div></li>
+          <li><div class="item-title">Signature on a personal address</div><div class="item-desc">"Brand Partnerships, Nike India".</div></li>
+          <li><div class="item-title">Brand named in the text</div></li>
+          <li><div class="item-title">Matched conversation</div><div class="item-desc">When nothing else names it.</div></li>
+          <li><div class="item-title">Unknown domain</div><div class="item-desc">Name taken from the domain: myntra.com → Myntra.</div></li>
+          <li><div class="item-title">Private booking</div><div class="item-desc">No company; the client's name is used ("Malhotra family").</div></li>
+        </ul>
+        <div class="schema-box red" style="margin-top:.5rem"><div class="schema-title">Never a company</div><p>Personal domains (gmail, yahoo, outlook…), your own domain (oml.in, copods.co), and lookalike domains such as nikeindla.com.</p></div>
+      </div>
+    </div>
+
+    <div class="arch-layout even">
+      <div class="card">
+        <h2>Which artist</h2>
+        <ul class="list-items">
+          <li><div class="item-title">The artist's inbox it was sent to</div><div class="item-desc">prateek@oml.in → Prateek Kuhad.</div></li>
+          <li><div class="item-title">Name or nickname</div><div class="item-desc">"Prateek", "Kuhad", "WCMT".</div></li>
+          <li><div class="item-title">Typo</div><div class="item-desc">"Prateik Kuhaad": 1 slip for 5–7 letters, 2 for 8+, first letter must match; names under 5 letters must be exact.</div></li>
+          <li><div class="item-title">Instagram handle</div><div class="item-desc">@prateekkuhad.</div></li>
+          <li><div class="item-title">Song title</div><div class="item-desc">"Kasoor", "Baarishein".</div></li>
+          <li><div class="item-title">Matched conversation</div><div class="item-desc">When the email never names the artist.</div></li>
+        </ul>
+        <div class="schema-box amber" style="margin-top:.5rem"><div class="schema-title">Two artists in a new deal</div><p>No guess. The enquiry gets an artist picker with the mentioned artists first.</p></div>
+      </div>
+      <div class="card amber">
+        <h2>When the email is not from the company's domain</h2>
+        <p>A private booking can start from rohit.malhotra.events@gmail.com and continue from rohitm.1987@yahoo.com, the bride's Gmail or a planner's Gmail. Two Gmail users are never matched just for using Gmail.</p>
+        <div class="schema-box"><div class="schema-title">The person</div><p>Signature phone, original contact on Cc, same or similar name.</p></div>
+        <div class="schema-box"><div class="schema-title">The event</div><p>Artist, event date and venue, the amount. Same artist + same date alone still goes to review against the booking, never to a duplicate.</p></div>
+        <div class="schema-box purple"><div class="schema-title">A pointer back to an earlier email</div><p>"Following up on my email of 2nd December", "my mail dated 03/12", "re my earlier email 'Ritviz for our wedding sangeet'", "PO-77812". If one matches an enquiry, the email joins it. If nothing matches, a new enquiry is created and flagged so someone can check older mail.</p></div>
+        <div class="schema-box green"><div class="schema-title">A third party on their own domain</div><p>yash.thakur@copods.co, Nike's agency, starts a new thread on Nike × Prateek. Linked through Himanshu on Cc, "Run Your City", the artist and the dates. His later Copods offsite request names a different artist, so it becomes its own enquiry.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 4. SCORING ───────── -->
+  <section id="scoring" class="tab-content">
+    <div class="outcomes">
+      <div class="outcome g"><b>Linked</b><p>Score ≥ 62%, at least 15 points ahead of the runner-up, 2+ strong signals, no warnings. Attached provisionally; replies stay blocked until confirmed.</p></div>
+      <div class="outcome a"><b>Review</b><p>Score 35–62%, or any override rule fires. Not attached. A banner on the likely enquiry offers "Link here".</p></div>
+      <div class="outcome c"><b>New enquiry</b><p>Score below 35% and no rule fires. Created provisionally; a person confirms it or moves the email.</p></div>
+    </div>
+
+    <div class="arch-layout">
+      <div>
+        <div class="card">
+          <h2>Ten weighted signals and three penalties</h2>
+          <p>Each open enquiry is scored against the new email. A signal's value runs 0–1 and is multiplied by its weight; the weights add up to 1.</p>
+          <div id="weights"></div>
+        </div>
+        <div class="card amber">
+          <h2>Eleven rules that override the score</h2>
+          <ul class="list-items" id="rules"></ul>
+        </div>
+      </div>
+      <div>
+        <div class="card green">
+          <h2>Strong signals</h2>
+          <p>Automatic linking needs at least two independent strong signals, so one coincidence can never link an email on its own.</p>
+          <ul class="list-items">
+            <li><div class="item-desc">Sender recognised (address, phone, Cc or same name)</div></li>
+            <li><div class="item-desc">Artist identified</div></li>
+            <li><div class="item-desc">A reference to an earlier email matches</div></li>
+            <li><div class="item-desc">3+ topic words unique to this enquiry</div></li>
+            <li><div class="item-desc">Identical subject</div></li>
+            <li><div class="item-desc">Signature phone matches</div></li>
+            <li><div class="item-desc">Company domain used by no other enquiry</div></li>
+          </ul>
+        </div>
+        <div class="card cyan">
+          <h2>Thresholds</h2>
+          <div class="schema-box"><div class="schema-title">Auto-link · 0.62</div><p>Inside the range (0.40–0.65) where every scenario comes out right.</p></div>
+          <div class="schema-box"><div class="schema-title">Review · 0.35</div><p>Below this, a new enquiry unless a rule fires.</p></div>
+          <div class="schema-box"><div class="schema-title">Margin · 0.15</div><p>Top candidate must lead the next by 15 points.</p></div>
+          <div class="schema-box"><div class="schema-title">Sole conversation · 0.50</div><p>With 3+ strong signals agreeing.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 5. SCENARIOS ───────── -->
+  <section id="scenarios" class="tab-content">
+    <div class="metrics-grid">
+      <div class="metric-card"><div class="metric-title">Scenarios</div><div class="metric-value">43</div><div class="metric-desc">Realistic emails against demo data with 10 enquiries.</div></div>
+      <div class="metric-card cyan"><div class="metric-title">Categories</div><div class="metric-value">13</div><div class="metric-desc">From reply headers to lookalike domains.</div></div>
+      <div class="metric-card green"><div class="metric-title">Handled as intended</div><div class="metric-value">43 / 43</div><div class="metric-desc">Outcome, target enquiry, artist and company all checked.</div></div>
+      <div class="metric-card red"><div class="metric-title">Wrong auto-links</div><div class="metric-value">0</div><div class="metric-desc">The number that matters most.</div></div>
+    </div>
+    <div class="card">
+      <h2>All scenarios</h2>
+      <p>"Score" is the best match's confidence. Run any of them from the mock mail server, or all at once with <b>Deliver all 43 scenarios</b>.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Scenario</th><th>Outcome</th><th>Score</th><th>What decided it</th></tr></thead>
+          <tbody id="scen"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 6. REVIEW & AI ───────── -->
+  <section id="review" class="tab-content">
+    <div class="arch-layout even">
+      <div>
+        <div class="card amber">
+          <h2>Nothing is merged or sent without a person</h2>
+          <ul class="list-items">
+            <li><div class="item-title">Linked emails are provisional</div><div class="item-desc">The thread shows "AI linked · needs confirmation" with Confirm and Not related.</div></li>
+            <li><div class="item-title">Review items are not attached</div><div class="item-desc">They stay out of the AI's context until someone links them.</div></li>
+            <li><div class="item-title">Every decision explains itself</div><div class="item-desc"><b>Why?</b> shows who, company, artist and how each was found, each step, the safety checks that fired, and the ranked candidates with every signal's score.</div></li>
+            <li><div class="item-title">Sending needs three things</div><div class="item-desc">No blocking check, the thread link confirmed, and "I've reviewed this reply" ticked.</div></li>
+            <li><div class="item-title">Every correction is a lesson</div><div class="item-desc">Each override is logged on the Evals page and should become a new test scenario.</div></li>
+          </ul>
+        </div>
+        <div class="card green">
+          <h2>Groundedness: the AI can only use numbers from the emails</h2>
+          <div class="schema-box green"><div class="schema-title">Amounts</div><p>Every ₹ figure must be an offer, an amount from the emails, the rate card, the floor or the computed counter. Otherwise Send is blocked. If a person typed it, it's a warning.</p></div>
+          <div class="schema-box green"><div class="schema-title">Dates</div><p>A date the conversation never mentioned gets a warning.</p></div>
+          <div class="schema-box green"><div class="schema-title">Citations</div><p>Each figure the model cites must be in the email it names. A wrong citation is corrected and flagged.</p></div>
+          <div class="schema-box green"><div class="schema-title">Other checks</div><p>No amount below the artist's floor (restating the brand's offer is fine), no other artist named, a warning on new recipients, no unfilled placeholders.</p></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Rules decide where an email goes; the model writes and advises</h2>
+          <p>Linking stays rule-based on purpose: every decision is explainable, repeatable and tested. The model does the work that needs language, and the rules check everything it writes.</p>
+          <ul class="list-items">
+            <li><div class="item-title">Summary and draft reply <span class="item-meta">/api/llm/draft</span></div><div class="item-desc">Reads every thread (emails labelled E1, E2…) and writes both, with a source for each number.</div></li>
+            <li><div class="item-title">Second opinion on review items <span class="item-meta">/api/llm/judge</span></div><div class="item-desc">Same conversation or new enquiry, with reasons and red flags. Advice only; nothing links until a person clicks.</div></li>
+            <li><div class="item-title">Keys stay on the server</div><div class="item-desc">A route inside the dev server calls the model; the page never sees a key. Email text is passed to the model as untrusted data.</div></li>
+            <li><div class="item-title">Fallback chain</div><div class="item-desc">Gemini flash → Gemini flash-lite → Grok (if an xAI key is set) → rules template. Each draft says which one wrote it.</div></li>
+          </ul>
+        </div>
+        <div class="card cyan">
+          <h2>Gemini evaluation (real API)</h2>
+          <div class="metrics-grid" style="margin-bottom:.5rem">
+            <div class="metric-card red"><div class="metric-title">Wrong merges suggested</div><div class="metric-value">0</div></div>
+            <div class="metric-card green"><div class="metric-title">Second opinions correct</div><div class="metric-value">35 / 35</div></div>
+            <div class="metric-card amber"><div class="metric-title">Review items settled</div><div class="metric-value">16 / 23</div><div class="metric-desc">with high confidence</div></div>
+          </div>
+          <p class="note">Free tier, about 20 requests per model per day: 5 of 40 second opinions and 7 of 8 drafts did not complete before the quota ran out. The one completed draft was grounded. Re-run <code>npm run eval:llm</code> with more quota for a full set.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 7. EVALS ───────── -->
+  <section id="evals" class="tab-content">
+    <div class="metrics-grid">
+      <div class="metric-card red"><div class="metric-title">Wrong auto-links</div><div class="metric-value">0</div><div class="metric-desc">At every threshold.</div></div>
+      <div class="metric-card green"><div class="metric-title">Correct outcomes</div><div class="metric-value">100%</div><div class="metric-desc">Link precision and recall 100%.</div></div>
+      <div class="metric-card"><div class="metric-title">Linked automatically</div><div class="metric-value">26%</div><div class="metric-desc">Clear cases only.</div></div>
+      <div class="metric-card amber"><div class="metric-title">Sent to a person</div><div class="metric-value">53%</div><div class="metric-desc">Deliberate: a click is cheaper than a wrong merge.</div></div>
+      <div class="metric-card cyan"><div class="metric-title">Drafts grounded</div><div class="metric-value">53 / 53</div><div class="metric-desc">Amounts and dates traced to emails.</div></div>
+    </div>
+
+    <div class="arch-layout">
+      <div>
+        <div class="card">
+          <h2>Moving the auto-link threshold</h2>
+          <p>Lower thresholds link more emails automatically. The safety number stays at zero everywhere; above 0.65 some emails that should be linked go to review instead.</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Threshold</th><th>Sent to review</th><th>Correct</th><th>Wrong links</th></tr></thead>
+              <tbody>
+                <tr><td class="num">0.40</td><td>44%</td><td>100%</td><td>0</td></tr>
+                <tr><td class="num">0.50</td><td>49%</td><td>100%</td><td>0</td></tr>
+                <tr style="background:var(--purple-bg)"><td class="num"><b>0.62 (chosen)</b></td><td>53%</td><td>100%</td><td>0</td></tr>
+                <tr><td class="num">0.70</td><td>60%</td><td>98%</td><td>0</td></tr>
+                <tr><td class="num">0.90</td><td>60%</td><td>98%</td><td>0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card green">
+          <h2>Replay: 27 emails from an empty inbox became exactly the 8 right enquiries</h2>
+          <p>A realistic stream in date order: first emails, our replies, same-thread replies, new threads, personal addresses, follow-ups, phishing and spam. Each email carries a hidden "true conversation" label used only for grading.</p>
+          <div class="metrics-grid" style="margin-bottom:.4rem">
+            <div class="metric-card green"><div class="metric-title">Enquiries</div><div class="metric-value">8 / 8</div></div>
+            <div class="metric-card red"><div class="metric-title">Wrong attachments</div><div class="metric-value">0</div></div>
+            <div class="metric-card"><div class="metric-title">Duplicates</div><div class="metric-value">0</div></div>
+            <div class="metric-card amber"><div class="metric-title">Review clicks</div><div class="metric-value">16 / 16</div><div class="metric-desc">all simple confirmations</div></div>
+          </div>
+          <p class="note">22 emails placed automatically. The same result holds whether a person reviews as mail arrives or only at the end. Run it from /mail: <b>Replay email stream from an empty inbox</b>.</p>
+        </div>
+        <div class="card amber">
+          <h2>Limits of these numbers</h2>
+          <p class="item-desc">They come from scenarios we wrote ourselves, on demo data. They prove the rules behave as designed, not that real-world accuracy is 100%. Next: replay a sample of real enquiry mail and grow the scenario set from every human override.</p>
+        </div>
+      </div>
+      <div>
+        <div class="card cyan">
+          <h2>Run it</h2>
+<pre><span class="c"># install and configure</span>
+npm install
+cp .env.example .env.local   <span class="c"># add GEMINI_API_KEY</span>
+
+npm run dev        <span class="c"># http://localhost:5173</span>
+npm test           <span class="c"># 83 tests, scenarios + replay</span>
+npm run eval:llm   <span class="c"># real Gemini calls</span></pre>
+        </div>
+        <div class="card">
+          <h2>Test it by hand</h2>
+          <ol class="steps">
+            <li>Open <b>/mail</b> in a second tab: the mock mail server.</li>
+            <li>Click <b>Deliver all 43 scenarios</b>, or one scenario and <b>Deliver to platform</b>.</li>
+            <li>Check the enquiry's threads, the <b>Review</b> queue or the Enquiries list.</li>
+            <li>Click <b>Why?</b> for who, company, artist and every signal.</li>
+            <li>The <b>eye icon</b> on an enquiry shows exactly what the AI reads.</li>
+            <li><b>Settings → Reset demo data</b> starts over.</li>
+          </ol>
+        </div>
+        <div class="card green">
+          <h2>Good ones to start with</h2>
+          <ul class="list-items">
+            <li><div class="item-desc"><b>Replay email stream</b>: 8 enquiries form from 27 emails.</div></li>
+            <li><div class="item-desc"><b>Long thread → new thread, artist never named</b>: open adidas × Anuv Jain.</div></li>
+            <li><div class="item-desc"><b>Personal → personal, another address</b>: open the Malhotra wedding.</div></li>
+            <li><div class="item-desc"><b>Follow-up citing an earlier email's date</b> vs <b>"following up", nothing matches</b>.</div></li>
+            <li><div class="item-desc"><b>PR agency for the brand</b>: review, no duplicate.</div></li>
+            <li><div class="item-desc"><b>Lookalike domain asking for bank changes</b>: blocked in red.</div></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2>Code map</h2>
+          <div class="schema-box"><div class="schema-title">src/engine/extract.ts</div><p>Signals, identity, artist, company.</p></div>
+          <div class="schema-box"><div class="schema-title">src/engine/linker.ts</div><p>Scoring, rules, classification.</p></div>
+          <div class="schema-box"><div class="schema-title">src/engine/ingest.ts</div><p>Filing and human decisions.</p></div>
+          <div class="schema-box"><div class="schema-title">src/engine/assist.ts</div><p>Summary, draft, grounding.</p></div>
+          <div class="schema-box"><div class="schema-title">scenarios.ts · evals.ts · simulate.ts</div><p>Evaluation and replay.</p></div>
+          <div class="schema-box purple"><div class="schema-title">src/llm · server/llmPlugin.ts</div><p>Model calls and the server route.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+  const weights = [
+    ['Sender','address 1 · phone 0.8 · Cc 0.7 · name 0.6/0.5 · mentioned 0.4',0.23],
+    ['Artist','inbox, name, typo, handle, song',0.21],
+    ['Company domain','0.5 when several artists share it; 0 for personal',0.12],
+    ['Earlier-email reference','ref no. 1 · email date or subject 0.8 · quoted text',0.12],
+    ['Brand','named, or from the domain',0.09],
+    ['Topic words','words only this enquiry used',0.08],
+    ['Commercials','amount within 15% of an offer, or same event date',0.05],
+    ['Subject','identical subject = strong',0.04],
+    ['Phone','signature phone',0.03],
+    ['Recency','active in the last 14 days',0.03],
+    ['Artist conflict','names a different artist',-0.35],
+    ['Closed enquiry','rejected or archived',-0.10],
+    ['New-brief wording','"new / separate campaign"',-0.10]
+  ];
+  document.getElementById('weights').innerHTML = weights.map(([n,d,w]) =>
+    `<div class="w-row${w<0?' neg':''}"><div class="w-name">${n}<small>${d}</small></div><div class="w-bar"><span style="width:${Math.abs(w)/0.35*100}%"></span></div><div class="w-val">${w<0?'−'+Math.abs(w).toFixed(2):w.toFixed(2)}</div></div>`).join('');
+
+  const rules = [
+    ['Sole conversation','The sender is on only one open enquiry, it ranks first, and 3+ strong signals agree: the auto-link bar drops to 50%. The "long thread, then a fresh email" case.'],
+    ['Earlier-email reference','A PO or reference number, the date an earlier email was sent ("my mail dated 03/12"), or its subject. Linked or reviewed against that enquiry from any address, never a new one. Dates count only after words like "mail" or "dated".'],
+    ['Follow-up','"Following up", "chasing", "any update" plus a real match beyond the artist name goes to review. If nothing matches: new enquiry, flagged "nothing matched".'],
+    ['Known contact','Someone we already deal with (same address or phone) is never turned into a new enquiry blindly, unless they say it is a new brief.'],
+    ['No duplicates','One live enquiry per brand × artist, or per artist × event date for private bookings. Matching emails go to review against it, however weak the other evidence.'],
+    ['New brief','"New / separate campaign" wording blocks auto-linking, even from the same sender.'],
+    ['Several artists','Never auto-linked. A new deal naming several artists asks a person to pick.'],
+    ['Closed enquiry','Linking to a rejected or archived deal always needs a person.'],
+    ['Auto-reply','An out-of-office never creates an enquiry and never auto-links.'],
+    ['Lookalike domain','One or two letters off a real brand domain (nikeindla.com), or a brand name it does not own: blocked, flagged as possible impersonation.'],
+    ['Bank-detail change','Flagged "verify by phone with a known contact", never auto-linked.']
+  ];
+  document.getElementById('rules').innerHTML = rules.map(([t,d]) =>
+    `<li><div class="item-title">${t}</div><div class="item-desc">${d}</div></li>`).join('');
+
+  const P = {same:'Same thread',linked:'Linked',review:'Review',new:'New enquiry'};
+  const S = [
+    ['Headers',[
+      ['Reply in the same thread','same','—','In-Reply-To header'],
+      ['Reply with an edited subject','same','—','Headers beat the subject'],
+      ['Headers stripped, same subject','linked','70%','Identical subject + same sender']]],
+    ['Long thread → new thread',[
+      ['11th reply in the same thread','same','—','Headers'],
+      ['New thread, artist never named','linked','60%','Sole conversation: same sender, own domain, agreed ₹4,20,000, topic words'],
+      ['New thread quoting email #5 of 10','linked','61%','Quote matched against the whole history'],
+      ['New thread from a colleague not on the thread','review','41%','New sender; history points to adidas × Anuv']]],
+    ['Sender identity',[
+      ['New thread, same sender','linked','77%','Sender, artist, topic words'],
+      ['Forwarded by a teammate','linked','66%','Original sender unwrapped and scored'],
+      ['Colleague from the same company','review','57%','New person; nikeindia.com shared by two artists'],
+      ['New person, original contact on Cc','review','58%','Himanshu on Cc counts as strong'],
+      ['PR agency writing for the brand','review','33%','No-duplicates rule: Nike × Prateek is open'],
+      ["Another enquiry's new thread (Spotify)",'linked','75%','Went to Spotify × Anuv, not Nike']]],
+    ['Personal email / other domain',[
+      ['Same person on Gmail, same name','linked','63%','Same name + signature phone + artist + Nike'],
+      ['Gmail, different name ("H. Pathak")','review','33%','Phone matches Himanshu → known contact'],
+      ['Gmail, a person never seen before','review','44%','No-duplicates rule: names Nike and Prateek'],
+      ['Teammate forwards from personal Gmail','linked','67%','Recognised as teammate; original sender scored'],
+      ["Brand's other domain (nike.com)",'review','44%','nike.com registered to Nike; new person']]],
+    ['Personal addresses on both sides',[
+      ['Same person, Gmail → Yahoo, artist not named','review','33%','Signature phone matches Rohit → known contact'],
+      ["Bride on her own Gmail, brother's Gmail on Cc",'review','45%','Original contact on Cc + Ritviz + Udaipur sangeet'],
+      ['Wedding planner on Gmail, nobody on Cc','review','37%','Ritviz + same date (14 Feb) + Leela / Udaipur'],
+      ['Only "Ritviz" and "14th February"','review','33%','No duplicates: same artist, same event date'],
+      ['Different family, same artist, Jaipur on 2 March','new','29%','Personal addresses + same artist are not enough']]],
+    ['Follow-ups pointing back at an earlier email',[
+      ['Father: "following up on my son’s email of 2nd December"','review','17%','That date matches an email on the wedding'],
+      ['Personal Gmail: "chasing my mail dated 03/12"','review','28%','Same name as Maya + that date → Red Bull'],
+      ['Unrelated company address, quotes the earlier subject','review','53%','Name + artist + "re my earlier email ‘…’"'],
+      ['Gmail, only "payment against PO-77812"','review','18%','PO appears only in Nike × Ritviz'],
+      ['"Following up", but nothing matches','new','24%','Only the artist matched; flagged']]],
+    ['Artist detection',[
+      ["Sent to the artist's own inbox",'new','27%','prateek@oml.in → Myntra × Prateek'],
+      ['Artist named only by Instagram handle','review','42%','@prateekkuhad; Nike × Prateek is open'],
+      ['Artist named only by a song','new','28%','"Kasoor" → Cadbury × Prateek'],
+      ['New deal naming two artists','new','28%','No guess; a person picks']]],
+    ['Content',[
+      ['New subject and sender, quoted history','review','60%','Quote matches the thread'],
+      ['Artist name misspelt','review','39%','"Prateik Kuhaad" ≈ Prateek Kuhad']]],
+    ['Must stay separate',[
+      ['Same sender, explicitly a new brief','review','59%','"New campaign" wording'],
+      ['Same company, different artist','new','29%','Artist conflict penalty'],
+      ['Same artist, different brand','new','28%','Artist alone is not enough'],
+      ['Long-thread sender, a different campaign','new','20%','Different artist + new-brief wording']]],
+    ['Ambiguous, lifecycle, noise, security',[
+      ['Mentions two artists','review','52%','Top two within 15 points'],
+      ['A rejected deal comes back','review','68%','Closed-enquiry rule'],
+      ['Out-of-office auto-reply','review','63%','Auto-reply rule'],
+      ['Unrelated cold email','new','7%','Tagged "Low signal"'],
+      ['Lookalike domain asking for bank changes','review','49%','Blocked: nikeindla.com + payment change']]]
+  ];
+  document.getElementById('scen').innerHTML = S.map(([cat,rows]) =>
+    `<tr class="cat"><td colspan="4">${cat} · ${rows.length}</td></tr>` +
+    rows.map(([n,o,s,w]) => `<tr><td>${n}</td><td><span class="pill ${o}">${P[o]}</span></td><td class="num">${s}</td><td>${w}</td></tr>`).join('')).join('');
+
+  const btns = [...document.querySelectorAll('.tab-btn')];
+  const show = id => {
+    if (!document.getElementById(id) || !document.getElementById(id).classList.contains('tab-content')) id = 'overview';
+    btns.forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+    document.querySelectorAll('.tab-content').forEach(s => s.classList.toggle('active', s.id === id));
+  };
+  btns.forEach(b => b.addEventListener('click', () => { try { history.replaceState(null, '', '#' + b.dataset.tab); } catch (e) {} show(b.dataset.tab); }));
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1) || 'overview');
+}
+</script>
+</body>
+</html>
