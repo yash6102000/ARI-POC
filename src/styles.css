@@ -360,3 +360,15 @@ h1, h2, h3, h4 { margin: 0; font-weight: 500; }
 .tcard-body .email-row, .tcard-body .fold { padding-left: 14px; padding-right: 14px; }
 .tcard-body .email-body { padding-left: 56px; padding-right: 14px; }
 .tcard-body .email:last-child .email-row { border-bottom: 0; }
+
+/* Destructive actions: clear all mail and enquiries */
+.btn.danger { color: #b42318; border-color: #f2c4bd; }
+.btn.danger:hover:not(:disabled) { background: #fdf0ee; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.send.danger { background: #fff; color: #b42318; border: 1px solid #f2c4bd; }
+.send.danger:hover:not(:disabled) { background: #fdf0ee; }
+.danger-zone { display: flex; flex-direction: column; gap: 12px; }
+.danger-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.danger-row > div { flex: 1; min-width: 220px; }
+.danger-row p { margin-top: 2px; }
+.bulk.notice { background: #fff8e6; border: 1px solid #f3dfa8; border-radius: 10px; padding: 8px 10px; align-items: center; }

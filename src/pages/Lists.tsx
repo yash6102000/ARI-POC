@@ -5,7 +5,7 @@ import type { EnquiryStatus, Settings } from '../types';
 import { resetState, update, useAppState } from '../store';
 import { artistOf, brandOf, byDate, emailsOfThread, sortedEnquiries, threadsOf } from '../engine/select';
 import { assess } from '../engine/assist';
-import { aiJudge, resolve, useBusy } from '../actions';
+import { aiJudge, clearAllMail, resolve, useBusy } from '../actions';
 import { llmStatus } from '../lib/llm';
 import { inr, longDate, pct, shortDate } from '../lib/format';
 import { Avatar, Badge, artistColor } from '../components/ui';
@@ -281,10 +281,31 @@ export function SettingsPage() {
         <Threshold label="Minimum margin over #2" value={s.settings.minMargin} onChange={(v) => set({ minMargin: v })} max={0.5} />
         <p className="muted small">Thresholds apply to new incoming mail. Check their effect on the <Link to="/evals">Evals</Link> page first.</p>
       </div>
-      <div className="card">
-        <button className="btn" onClick={() => confirm('Reset all demo data?') && resetState()}>
-          <RotateCcw size={14} /> Reset demo data
-        </button>
+      <div className="card danger-zone">
+        <div className="danger-row">
+          <div>
+            <b>Clear all mail and enquiries</b>
+            <p className="muted small">
+              Deletes {s.enquiries.length} enquiries and {s.emails.length} emails, including sent replies and the review queue. Artists, brands and these settings stay.
+            </p>
+          </div>
+          <button
+            className="btn danger"
+            disabled={!s.enquiries.length && !s.emails.length}
+            onClick={() => confirm(`Delete all ${s.enquiries.length} enquiries and ${s.emails.length} emails? This cannot be undone.`) && clearAllMail()}
+          >
+            <Trash2 size={14} /> Clear all
+          </button>
+        </div>
+        <div className="danger-row">
+          <div>
+            <b>Reset demo data</b>
+            <p className="muted small">Replaces everything with the original demo enquiries and settings.</p>
+          </div>
+          <button className="btn" onClick={() => confirm('Reset all demo data?') && resetState()}>
+            <RotateCcw size={14} /> Reset demo data
+          </button>
+        </div>
       </div>
     </div>
   );

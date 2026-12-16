@@ -188,6 +188,20 @@ export function setArtist(enquiryId: string, artistId: string) {
 }
 
 /**
+ * Deletes every enquiry, thread, email (incoming and sent) and link decision, so the inbox starts empty.
+ * Artists, brands and settings (team, domains, thresholds) are kept. Settings → Reset demo data brings the demo back.
+ */
+export function clearAllMail() {
+  update((s) => {
+    s.enquiries = [];
+    s.threads = [];
+    s.emails = [];
+    s.links = [];
+  });
+  toast('All mail and enquiries cleared');
+}
+
+/**
  * Start from an EMPTY inbox and replay a realistic stream of 27 emails (first emails, replies, new threads,
  * personal addresses, follow-ups, phishing, spam), so you can watch the enquiries form. Review items are left for you.
  */

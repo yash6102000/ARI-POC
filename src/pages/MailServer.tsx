@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Inbox, Reply, RotateCcw, Send, Server } from 'lucide-react';
+import { Inbox, Reply, RotateCcw, Send, Server, Trash2 } from 'lucide-react';
 import type { Addr, LinkDecision } from '../types';
-import { getState, useAppState } from '../store';
-import { deliverInbound, replayStream } from '../actions';
+import { getState, resetState, useAppState } from '../store';
+import { clearAllMail, deliverInbound, replayStream } from '../actions';
 import { emailsOfThread } from '../engine/select';
 import { normSubject } from '../engine/text';
 import { SCENARIOS } from '../engine/scenarios';
@@ -66,6 +66,16 @@ export default function MailServer() {
     setForm({ ...blank(), from: form.from });
   };
 
+  // Scenarios are written against the demo enquiries (threads t1, t9…). Without them, building one would crash.
+  const demoLoaded = s.threads.some((t) => t.id === 't1');
+  const tryBuild = (sc: (typeof SCENARIOS)[number]) => {
+    try {
+      return sc.build(getState());
+    } catch {
+      return null;
+    }
+  };
+
   // Deliver several scenarios one after another, so later ones see the earlier ones (as real mail would).
   const [bulk, setBulk] = useState<{ running: boolean; done: number; total: number; summary: string } | null>(null);
   const deliverMany = async (ids: string[]) => {
@@ -73,7 +83,13 @@ export default function MailServer() {
     setBulk({ running: true, done: 0, total: ids.length, summary: '' });
     for (let i = 0; i < ids.length; i++) {
       const sc = SCENARIOS.find((x) => x.id === ids[i])!;
-      const r = deliverInbound(sc.build(getState()));
+      // Scenarios reply to the demo enquiries; after "Clear all" or a replay those threads are gone.
+      const input = tryBuild(sc);
+      if (!input) {
+        counts['skipped (needs demo data)'] = (counts['skipped (needs demo data)'] ?? 0) + 1;
+        continue;
+      }
+      const r = deliverInbound(input);
       const k = r.link ? CLS_LABEL[r.link.cls] : 'Appended';
       counts[k] = (counts[k] ?? 0) + 1;
       setBulk({ running: true, done: i + 1, total: ids.length, summary: '' });
@@ -85,7 +101,11 @@ export default function MailServer() {
 
   const loadScenario = (id: string) => {
     const sc = SCENARIOS.find((x) => x.id === id)!;
-    const i = sc.build(getState());
+    const i = tryBuild(sc);
+    if (!i) {
+      setBulk({ running: false, done: 0, total: 0, summary: `"${sc.name}" needs the demo data. Click Load demo data first.` });
+      return;
+    }
     setForm({ from: i.from, to: i.to[0]?.email ?? 'abhishek@oml.in', subject: i.subject, body: i.body, inReplyTo: i.inReplyTo });
     setResult(null);
   };
@@ -172,18 +192,34 @@ export default function MailServer() {
             }}>
               <RotateCcw size={14} /> Replay email stream from an empty inbox
             </button>
+            <button className="send danger" disabled={!!bulk?.running} onClick={() => {
+              const st = getState();
+              if (!confirm(`Delete all ${st.enquiries.length} enquiries and ${st.emails.length} emails? Artists, brands and settings stay.`)) return;
+              clearAllMail();
+              setBulk(null);
+            }}>
+              <Trash2 size={14} /> Clear all mail and enquiries
+            </button>
             <span className="small muted">27 emails, 8 real conversations (incl. yash.thakur@copods.co on Nike and on his own offsite), plus phishing and spam.</span>
             {bulk && <span className="small"><b>{bulk.running ? `Delivering ${bulk.done}/${bulk.total}…` : `Done: ${bulk.summary}`}</b></span>}
           </div>
 
           <h4>Scenarios</h4>
+          {!demoLoaded && (
+            <div className="bulk notice">
+              <span className="small">These scenarios are replies and new threads about the demo enquiries, which are not loaded right now.</span>
+              <button className="send alt" onClick={() => confirm('Replace the current mail and enquiries with the demo data?') && (resetState(), setBulk(null))}>
+                <RotateCcw size={14} /> Load demo data
+              </button>
+            </div>
+          )}
           <div className="bulk">
             <button className="send" onClick={() => deliverMany(SCENARIOS.map((x) => x.id))} disabled={!!bulk?.running}>
               <Send size={14} /> Deliver all {SCENARIOS.length} scenarios
             </button>
             {bulk && (
               <span className="small muted">
-                {bulk.running ? `Delivering ${bulk.done}/${bulk.total}…` : `Delivered ${bulk.total}: ${bulk.summary}`}
+                {bulk.running ? `Delivering ${bulk.done}/${bulk.total}…` : bulk.total ? `Delivered ${bulk.total}: ${bulk.summary}` : bulk.summary}
               </span>
             )}
           </div>
