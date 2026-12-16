@@ -6,6 +6,8 @@ import { callGemini } from './gemini';
 import { callGrok } from './grok';
 
 export interface LlmConfig {
+  /** Total time for one request across all providers. Keep it under the host's limit (Vercel: maxDuration 120 s). */
+  budgetMs?: number;
   gemini?: { key?: string; model: string; fallbacks: string[] };
   grok?: { key?: string; model?: string };
 }
@@ -20,17 +22,21 @@ export const providersOf = (cfg: LlmConfig) => [cfg.gemini?.key ? 'gemini' : nul
 
 export async function callLLM<T>(cfg: LlmConfig, req: LlmRequest): Promise<{ data: T; model: string; provider: string }> {
   const errors: string[] = [];
+  const budget = cfg.budgetMs ?? 100_000;
+  const deadline = Date.now() + budget;
   if (cfg.gemini?.key) {
     try {
-      const r = await callGemini<T>({ apiKey: cfg.gemini.key, model: cfg.gemini.model, fallbacks: cfg.gemini.fallbacks, ...req });
+      // Leave a third of the budget for Grok when it is configured.
+      const geminiBudget = cfg.grok?.key ? Math.round(budget * 0.66) : budget;
+      const r = await callGemini<T>({ apiKey: cfg.gemini.key, model: cfg.gemini.model, fallbacks: cfg.gemini.fallbacks, budgetMs: geminiBudget, ...req });
       return { ...r, provider: 'gemini' };
     } catch (e) {
       errors.push(`Gemini: ${(e as Error).message}`);
     }
   }
-  if (cfg.grok?.key) {
+  if (cfg.grok?.key && deadline - Date.now() > 5_000) {
     try {
-      const r = await callGrok<T>({ apiKey: cfg.grok.key, model: cfg.grok.model, ...req });
+      const r = await callGrok<T>({ apiKey: cfg.grok.key, model: cfg.grok.model, timeoutMs: deadline - Date.now() - 500, ...req });
       return { ...r, provider: 'grok' };
     } catch (e) {
       errors.push(`Grok: ${(e as Error).message}`);

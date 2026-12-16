@@ -15,6 +15,8 @@ export interface LlmResult {
 /** Reads the provider config from environment variables (process.env on Vercel, loadEnv() in Vite). */
 export function configFromEnv(env: Record<string, string | undefined>): LlmConfig {
   return {
+    // Vercel stops the function at 120 s (vercel.json), so the model chain must finish well before that.
+    budgetMs: Number(env.LLM_BUDGET_MS) > 0 ? Number(env.LLM_BUDGET_MS) : 100_000,
     gemini: {
       key: env.GEMINI_API_KEY,
       model: env.GEMINI_MODEL || 'gemini-flash-latest',

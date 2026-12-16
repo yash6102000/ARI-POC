@@ -50,3 +50,33 @@ describe('provider chain', () => {
     await expect(callLLM({}, { system: 's', prompt: 'p', schema: {} })).rejects.toThrow(/No LLM provider configured/);
   });
 });
+
+describe('time budget', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  // A fetch that never answers until aborted, like a stalled model.
+  const hang = (_: unknown, init?: { signal?: AbortSignal }) =>
+    new Promise((_r, reject) => init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+  const ok = { ok: true, json: async () => ({ modelVersion: 'lite', candidates: [{ content: { parts: [{ text: '{"x":1}' }] } }] }) };
+
+  it('a stalled primary model hands over to the fallback inside the budget', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: { signal?: AbortSignal }) => {
+      calls.push(url.includes('lite') ? 'lite' : 'primary');
+      return url.includes('lite') ? Promise.resolve(ok) : hang(url, init);
+    }));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t0 = Date.now();
+    const r = await callLLM({ budgetMs: 10_000, gemini: { key: 'k', model: 'primary', fallbacks: ['lite'] } }, { system: 's', prompt: 'p', schema: {} });
+    expect(r.model).toBe('lite');
+    expect(calls).toEqual(['primary', 'lite']); // no retry of the stalled model
+    expect(Date.now() - t0).toBeLessThan(10_000);
+  }, 15_000);
+
+  it('gives up before the budget when every model stalls', async () => {
+    vi.stubGlobal('fetch', vi.fn(hang));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t0 = Date.now();
+    await expect(callLLM({ budgetMs: 5_000, gemini: { key: 'k', model: 'a', fallbacks: ['b'] } }, { system: 's', prompt: 'p', schema: {} })).rejects.toThrow();
+    expect(Date.now() - t0).toBeLessThan(5_500);
+  }, 10_000);
+});
