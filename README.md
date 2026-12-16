@@ -117,3 +117,22 @@ How a long history stays usable:
 
 - Add an embedding-similarity feature and learn the weights (e.g. logistic regression) from logged human decisions.
 - Replace Mockmail with Gmail/Graph webhooks and keep `ingest()` as the single entry point.
+
+## Deploy to Vercel
+
+The app is a static Vite build plus one serverless function for the AI route.
+
+- `api/llm/[action].js` serves `/api/llm/status`, `/api/llm/draft` and `/api/llm/judge`. It is **generated** from
+  `server/vercelEntry.ts` (shared logic in `server/llmCore.ts`) by `npm run build:api`, because Vercel's Node runtime
+  cannot resolve the extensionless TypeScript imports in `src/llm`. Re-run `npm run build:api` and commit the result
+  whenever you change `server/` or `src/llm/`.
+- `vercel.json` sends every non-API path to `index.html`, so links like `/leads/enquiries/e1` open directly, and
+  gives the function up to 120 s (Gemini retries and fallbacks).
+
+Steps:
+
+1. In Vercel: **Add New → Project → Import** this GitHub repo. Framework, build command and output folder are read from `vercel.json`.
+2. **Settings → Environment Variables**: add `GEMINI_API_KEY` (optionally `XAI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`) for Production and Preview, then redeploy.
+3. Turn on **Settings → Deployment Protection**: the AI route has no login, so anyone with the URL could use the key's quota.
+
+Data lives in each visitor's browser (localStorage), so every visitor gets their own demo data.
