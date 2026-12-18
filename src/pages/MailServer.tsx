@@ -7,6 +7,7 @@ import { clearAllMail, deliverInbound, replayStream } from '../actions';
 import { emailsOfThread } from '../engine/select';
 import { normSubject } from '../engine/text';
 import { SCENARIOS } from '../engine/scenarios';
+import { ME } from '../data/seed';
 import { longDate, pct, shortDate } from '../lib/format';
 import { Badge, Toaster } from '../components/ui';
 import { CLS_LABEL, CLS_TONE, STATUS_LABEL } from '../components/LinkInspector';
@@ -31,7 +32,12 @@ interface Form {
 
 const CATEGORIES = [...new Set(SCENARIOS.map((x) => x.category ?? 'Other'))];
 
-const blank = (): Form => ({ from: PERSONAS[0]!, to: 'abhishek@oml.in', subject: '', body: '' });
+// The recipient is always the person signed in to the portal. Only a scenario can address an artist's agency inbox.
+const recipientName = (s: { artists: { name: string; inboxes: string[] }[] }, email: string) => {
+  const a = s.artists.find((x) => x.inboxes.includes(email));
+  return a ? `${a.name} (agency inbox)` : email;
+};
+const blank = (): Form => ({ from: PERSONAS[0]!, to: ME.email, subject: '', body: '' });
 
 /**
  * A stand-in for a real mailbox. External senders "send" email here and it is
@@ -57,7 +63,7 @@ export default function MailServer() {
     if (!form.subject.trim() || !form.body.trim()) return;
     const r = deliverInbound({
       from: form.from,
-      to: [{ name: 'Abhishek Oswal', email: form.to }],
+      to: [form.to === ME.email ? ME : { name: recipientName(s, form.to), email: form.to }],
       subject: form.subject,
       body: form.body,
       inReplyTo: form.inReplyTo,
@@ -113,11 +119,11 @@ export default function MailServer() {
   const replyTo = (messageId: string) => {
     const e = s.emails.find((x) => x.messageId === messageId)!;
     const from = e.direction === 'outbound' ? e.to[0]! : e.from;
-    setForm({ from, to: 'abhishek@oml.in', subject: `Re: ${normSubject(e.subject)}`, body: '', inReplyTo: messageId });
+    setForm({ from, to: ME.email, subject: `Re: ${normSubject(e.subject)}`, body: '', inReplyTo: messageId });
     setResult(null);
   };
 
-  const resultEnquiry = result && result !== 'appended' ? (result.enquiryId ?? result.candidates[0]?.enquiryId) : null;
+  const resultEnquiry = result && result !== 'appended' && result.cls !== 'not_enquiry' ? (result.enquiryId ?? result.candidates[0]?.enquiryId) : null;
 
   return (
     <div className="mail">
@@ -187,7 +193,7 @@ export default function MailServer() {
           <h4>Email stream replay</h4>
           <div className="bulk">
             <button className="send alt" disabled={!!bulk?.running} onClick={async () => {
-              if (!confirm('Clear all enquiries and replay 27 emails from an empty inbox?')) return;
+              if (!confirm('Clear all enquiries and replay 29 emails from an empty inbox?')) return;
               await replayStream((done, total) => setBulk({ running: done < total, done, total, summary: done < total ? '' : 'stream replayed. Open the platform: Enquiries, then Review' }));
             }}>
               <RotateCcw size={14} /> Replay email stream from an empty inbox
@@ -200,7 +206,7 @@ export default function MailServer() {
             }}>
               <Trash2 size={14} /> Clear all mail and enquiries
             </button>
-            <span className="small muted">27 emails, 8 real conversations (incl. yash.thakur@copods.co on Nike and on his own offsite), plus phishing and spam.</span>
+            <span className="small muted">29 emails, 8 real conversations (incl. yash.thakur@copods.co on Nike and on his own offsite), fan mail, phishing and spam.</span>
             {bulk && <span className="small"><b>{bulk.running ? `Delivering ${bulk.done}/${bulk.total}…` : `Done: ${bulk.summary}`}</b></span>}
           </div>
 
@@ -264,10 +270,13 @@ export default function MailServer() {
               <input value={form.from.name} onChange={(e) => setForm({ ...form, from: { ...form.from, name: e.target.value } })} placeholder="Display name" />
               <input value={form.from.email} onChange={(e) => setForm({ ...form, from: { ...form.from, email: e.target.value } })} placeholder="email@company.com" />
             </div>
-            <label>
-              To
-              <input value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} />
-            </label>
+            <div className="field-locked">
+              <span>To</span>
+              <div className="locked-value" title="The recipient is the person signed in to the portal and cannot be changed">
+                <b>{form.to === ME.email ? ME.name : recipientName(s, form.to)}</b> &lt;{form.to}&gt;
+                <span className="muted small">{form.to === ME.email ? ' · you, signed in to the portal' : ' · agency inbox, set by this scenario'}</span>
+              </div>
+            </div>
             <div className="thread-mode">
               {form.inReplyTo ? (
                 <>
@@ -305,7 +314,7 @@ export default function MailServer() {
                 <>
                   <div>
                     <Badge tone={CLS_TONE[result.cls]}>{CLS_LABEL[result.cls]}</Badge>{' '}
-                    {result.cls !== 'header_match' && <span className="muted small">confidence {pct(result.confidence)}</span>}
+                    {result.cls !== 'header_match' && result.cls !== 'not_enquiry' && <span className="muted small">confidence {pct(result.confidence)}</span>}
                   </div>
                   <div className="small">{result.trace.find((t) => t.node === 'Classify' || t.node === 'Header match')?.detail}</div>
                   <div className="row-links">

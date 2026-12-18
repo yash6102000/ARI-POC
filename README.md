@@ -66,7 +66,7 @@ Ingest → Header match → Extract → Guardrails → Retrieve → Score → Ra
 
 ## Email stream replay (from an empty inbox)
 
-`src/data/stream.ts` holds 27 emails with a hidden true conversation each, including `yash.thakur@copods.co` as Nike's agency on Nike × Prateek and later on his own Copods offsite enquiry. `src/engine/simulate.ts` replays them and grades every placement. Current result: **8/8 enquiries, 0 wrong attachments, 0 duplicates, 16/16 review clicks were confirmations**, with a reviewer and without one. Run it in the app (mock mail server → *Replay email stream from an empty inbox*), see it on the Evals page, or run `npm test`.
+`src/data/stream.ts` holds 29 emails with a hidden true conversation each, including `yash.thakur@copods.co` as Nike's agency on Nike × Prateek and later on his own Copods offsite enquiry. `src/engine/simulate.ts` replays them and grades every placement. Current result: **8/8 enquiries, 0 wrong attachments, 0 duplicates, 16/16 review clicks were confirmations**, with a reviewer and without one. Run it in the app (mock mail server → *Replay email stream from an empty inbox*), see it on the Evals page, or run `npm test`.
 
 ## Long threads → new thread (the core problem)
 

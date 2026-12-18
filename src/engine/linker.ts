@@ -408,7 +408,19 @@ export function runLinker(input: InboundInput, s: State): LinkDecision {
   // "Following up…" plus something real beyond the artist name: the sender, the topic or the amounts.
   const followUpMatch = x.followUp ? consistent.find((c) => fv(c, 'sender') >= 0.4 || fv(c, 'topic') >= 0.5 || fv(c, 'commercial') === 1) : undefined;
 
-  if (!top || top.score < T.reviewThreshold) {
+  // Not-an-enquiry rule: fan mail, greetings, "when is the next show". Naming the artist is not a deal, so this never
+  // creates or joins an enquiry, whatever the score. Business wording or any amount turns the rule off (see BUSINESS).
+  const nonBiz = x.nonBusiness && !x.autoReply && !x.lookalike && !x.paymentChange ? x.nonBusiness : null;
+  if (nonBiz) {
+    cls = 'not_enquiry';
+    reasons.push(nonBiz === 'fan' ? 'fan mail / general question' : 'greeting');
+    guardrails.push({
+      id: 'non_business',
+      severity: 'info',
+      label: nonBiz === 'fan' ? 'Fan mail, not a business enquiry' : 'Greeting, not a business enquiry',
+      detail: 'No business wording (collaboration, booking, budget, brief, contract…) and no amounts. Kept out of every enquiry; mark it as an enquiry if this is wrong.',
+    });
+  } else if (!top || top.score < T.reviewThreshold) {
     if (sameDeal.length === 1) {
       const dup = sameDeal[0]!;
       cls = 'review';
@@ -501,7 +513,9 @@ export function runLinker(input: InboundInput, s: State): LinkDecision {
         ? `AUTO-LINK → ${enqName(best!.enquiryId)} (${pct(best!.score)}, margin ${pct(margin)}, ${best!.strongSignals} strong signals)`
         : cls === 'review'
           ? `REVIEW: ${reasons.join('; ')}`
-          : `NEW ENQUIRY: ${reasons.join('; ')}`,
+          : cls === 'not_enquiry'
+            ? `NOT AN ENQUIRY: ${reasons.join('; ')}`
+            : `NEW ENQUIRY: ${reasons.join('; ')}`,
   });
   trace.push({
     node: 'Human review',
@@ -511,16 +525,19 @@ export function runLinker(input: InboundInput, s: State): LinkDecision {
         ? 'Attached provisionally. Replies stay blocked until a human confirms'
         : cls === 'review'
           ? 'Queued for review and not attached to any enquiry'
-          : 'Provisional enquiry created, waiting for confirmation',
+          : cls === 'not_enquiry'
+            ? 'Not attached to any enquiry and no enquiry created. Listed in Review in case it was misread'
+            : 'Provisional enquiry created, waiting for confirmation',
   });
 
-  const resolved = resolveEntities(x, s, cls === 'new_enquiry' ? null : best?.enquiryId, identity);
+  const resolved = resolveEntities(x, s, cls === 'new_enquiry' || cls === 'not_enquiry' ? null : best?.enquiryId, identity);
   return {
     ...base,
     resolved,
     cls,
     enquiryId: cls === 'auto_link' ? best!.enquiryId : null,
-    confidence: best?.score ?? 0,
+    // A fan mail's "best match" is only the artist's name: showing it as a confidence would mislead.
+    confidence: cls === 'not_enquiry' ? 0 : (best?.score ?? 0),
     margin,
     candidates: candidates.slice(0, 5),
     guardrails,

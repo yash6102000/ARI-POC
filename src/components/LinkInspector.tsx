@@ -9,12 +9,14 @@ export const CLS_LABEL: Record<LinkClass, string> = {
   auto_link: 'Auto-linked',
   review: 'Needs review',
   new_enquiry: 'New enquiry',
+  not_enquiry: 'Not an enquiry',
 };
-export const CLS_TONE: Record<LinkClass, 'green' | 'orange' | 'yellow' | 'blue'> = {
+export const CLS_TONE: Record<LinkClass, 'green' | 'orange' | 'yellow' | 'blue' | 'neutral'> = {
   header_match: 'green',
   auto_link: 'orange',
   review: 'yellow',
   new_enquiry: 'blue',
+  not_enquiry: 'neutral',
 };
 export const STATUS_LABEL: Record<LinkStatus, string> = {
   auto: 'Deterministic',
@@ -46,7 +48,7 @@ export function LinkInspector({ s, link }: { s: State; link: LinkDecision }) {
       <div className="insp-row">
         <Badge tone={CLS_TONE[link.cls]}>{CLS_LABEL[link.cls]}</Badge>
         <Badge>{STATUS_LABEL[link.status]}</Badge>
-        {link.cls !== 'header_match' && (
+        {link.cls !== 'header_match' && link.cls !== 'not_enquiry' && (
           <span className="muted">
             confidence <b>{pct(link.confidence)}</b> · margin <b>{pct(link.margin)}</b> to #2
           </span>

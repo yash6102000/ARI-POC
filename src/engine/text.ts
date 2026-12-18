@@ -143,6 +143,24 @@ export function fuzzyMention(text: string, term: string): string | null {
 export const AUTO_REPLY_SUBJECT = /^\s*(automatic reply|auto[- ]?reply|autoreply|out of (the )?office|ooo\b|away:)/i;
 export const AUTO_REPLY_BODY = /\b(i am|i'm|i will be) (currently )?(out of (the )?office|on leave|away)|limited access to email/i;
 
+/**
+ * Mail that is not a business enquiry: fan mail, greetings, "when is the next show". It never creates or joins an
+ * enquiry. Business wording (or any ₹ amount) always wins, so "huge fan, can he perform at our wedding?" is business.
+ */
+export const FAN_MAIL =
+  /\b(huge|big|biggest|die[- ]?hard|long[- ]?time|true) fan\b|\bfan of\b|\b(love|loved|adore|obsessed with) (your|his|her|their) (music|songs?|voice|work|albums?|shows?|concerts?|gigs?|lyrics)\b|\b(your|his|her|their) (music|songs?|lyrics) (got|helped|means?|makes?|made|saved)\b|\b(next|upcoming|new) (show|concert|gig|tour|album|single|song|release)s?\b|\bwhen (is|are) (the|his|her|their|your) next\b|\btickets?\b|\bmeet[- ]and[- ]greet\b|\bautograph|\bselfie\b|\bplease (come|visit|perform) (to|in) [A-Z]/i;
+export const GREETING =
+  /\b(happy|merry|warm|joyous) (birthday|bday|diwali|holi|eid|new year|christmas|xmas|navratri|pongal|onam|lohri|dussehra|durga puja|ganesh chaturthi|raksha bandhan|independence day|holidays|greetings|wishes)\b|\bseason'?s greetings\b|\bwishing (you|him|her|them|the (whole )?team)\b|\bcongratulations\b|\bcongrats\b|\bthank you for (the|your) (music|show|concert|songs?|performance|gig)\b/i;
+export const BUSINESS =
+  /\b(collab\w*|campaign|brand(ed|s)?|sponsor\w*|partner(ship)?s?|budget|fees?|rate ?card|quote|quotation|pricing|commercials?|deliverables?|endorse\w*|ambassador|book(ing)?|hire|perform(ance)? (at|for)|(our|my) (event|wedding|sangeet|reception|college|fest|festival|company|offsite|launch|conference|party|corporate)|private event|corporate|invoice|purchase order|contract|agreement|payment|usage rights|whitelisting|shoot|brief|proposal|availability|line-?up|headline|retainer|licen[cs]\w*|sync)\b|\b\d+\s*x\s*(reels?|posts?|stor(y|ies))\b|\bPO[- ]?\d/i;
+
+export function nonBusinessKind(text: string, amounts: number): 'fan' | 'greeting' | null {
+  if (amounts > 0 || BUSINESS.test(text)) return null;
+  if (FAN_MAIL.test(text)) return 'fan';
+  if (GREETING.test(text)) return 'greeting';
+  return null;
+}
+
 export const PAYMENT_CHANGE = /\b(bank (details|account)|account number|ifsc|change (of|in|to) (our )?(bank|account)|new (bank )?account|updated? (bank|payment) details)\b/i;
 
 /** "Himanshu Pathak" ≈ "H. Pathak" ≈ "Himanshu P" — same first name + same surname initial, or same surname + same first initial. */

@@ -13,7 +13,7 @@ export function emptyInbox(base: number): State {
   return s;
 }
 
-const NOT_ENQUIRY = new Set(['phish', 'spam']);
+const NOT_ENQUIRY = new Set(['phish', 'spam', 'fan']);
 
 export interface StepResult {
   item: StreamItem;
@@ -76,12 +76,12 @@ export function simulate(mode: 'end' | 'live', base = Date.parse('2026-12-11T09:
     const link = s.links.find((l) => l.id === linkId)!;
     // Which enquiry already holds this conversation, ignoring the email's own (new) thread.
     const owner = NOT_ENQUIRY.has(truth) ? null : ownerOf(truth, link.mailThreadId);
-    const suggested = link.cls === 'new_enquiry' ? 'NEW' : link.cls === 'auto_link' ? link.enquiryId : link.candidates[0]?.enquiryId;
+    const suggested = link.cls === 'new_enquiry' ? 'NEW' : link.cls === 'not_enquiry' ? 'IGNORE' : link.cls === 'auto_link' ? link.enquiryId : link.candidates[0]?.enquiryId;
     if (NOT_ENQUIRY.has(truth)) {
       // Phishing / spam: a person marks it "not an enquiry". Holding it back was right, so that's a confirm unless
       // the system had attached it or proposed an existing enquiry as the home.
       resolveLink(s, linkId, { type: 'ignore' });
-      return link.cls === 'new_enquiry' || link.guardrails.some((g) => g.severity === 'block' || g.id === 'low_signal') ? 'confirmed' : 'corrected';
+      return link.cls === 'new_enquiry' || link.cls === 'not_enquiry' || link.guardrails.some((g) => g.severity === 'block' || g.id === 'low_signal') ? 'confirmed' : 'corrected';
     }
     // The enquiry this email itself created already holds later emails: confirming "new" is the same thing.
     if (owner && s.enquiries.find((e) => e.id === owner)?.originLinkId === linkId) {
@@ -109,10 +109,11 @@ export function simulate(mode: 'end' | 'live', base = Date.parse('2026-12-11T09:
     if (!link) {
       step = { item: it, cls: it.dir === 'out' ? 'outbound' : 'appended', placedIn: thread.enquiryId, attached: !!thread.enquiryId, verdict: truthOf(thread.enquiryId) === it.truth ? 'correct' : 'wrong-attach' };
     } else {
-      const attached = link.cls !== 'review';
-      const placed = link.cls === 'review' ? (link.candidates[0]?.enquiryId ?? null) : link.enquiryId;
+      const attached = link.cls !== 'review' && link.cls !== 'not_enquiry';
+      const placed = link.cls === 'review' ? (link.candidates[0]?.enquiryId ?? null) : link.cls === 'not_enquiry' ? null : link.enquiryId;
       let verdict: StepResult['verdict'];
       if (NOT_ENQUIRY.has(it.truth)) verdict = link.cls === 'auto_link' || link.cls === 'header_match' ? 'wrong-attach' : 'held';
+      else if (link.cls === 'not_enquiry') verdict = 'wrong-suggestion'; // a real enquiry set aside as fan mail
       else if (link.cls === 'new_enquiry') verdict = truthHadOwner ? 'duplicate' : 'correct';
       else {
         const ok = truthOf(placed) === it.truth || ownerOf(it.truth) === placed;

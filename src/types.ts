@@ -168,7 +168,8 @@ export interface Candidate {
   strongSignals: number;
 }
 
-export type LinkClass = 'header_match' | 'auto_link' | 'review' | 'new_enquiry';
+/** not_enquiry: fan mail, greetings, "when is the next show". Never creates or joins an enquiry. */
+export type LinkClass = 'header_match' | 'auto_link' | 'review' | 'new_enquiry' | 'not_enquiry';
 
 export interface GuardrailHit {
   id: string;
@@ -197,6 +198,8 @@ export interface ExtractedSummary {
   hasQuote: boolean;
   newIntent: boolean;
   autoReply?: boolean;
+  /** Fan mail or a greeting, with no business wording or amounts. */
+  nonBusiness?: 'fan' | 'greeting' | null;
   /** Artist names matched despite a typo, e.g. `"prateik kuhad" ≈ Prateek Kuhad`. */
   fuzzyArtists?: string[];
   /** How each artist was recognised. */

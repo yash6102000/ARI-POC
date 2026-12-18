@@ -117,6 +117,7 @@ export function ingest(s: State, input: InboundInput, direction: 'inbound' | 'ou
       attachEmail(s, decision.enquiryId!, email);
       break;
     case 'review':
+    case 'not_enquiry':
       thread.enquiryId = null;
       thread.linkId = decision.id;
       break;

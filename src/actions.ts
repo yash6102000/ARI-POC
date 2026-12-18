@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { DraftMode, EnquiryStatus, InboundInput } from './types';
+import type { DraftMode, EnquiryStatus, InboundInput, LinkDecision, State } from './types';
 import { getState, replaceState, update } from './store';
 import { emptyInbox } from './engine/simulate';
 import { emailStream } from './data/stream';
@@ -187,6 +187,49 @@ export function setArtist(enquiryId: string, artistId: string) {
   toast('Artist assigned');
 }
 
+/** Where the AI would file a pending email: an enquiry id, or null for "its own new enquiry". */
+export function suggestedTarget(s: State, l: LinkDecision): string | null {
+  const exists = (id?: string | null) => !!id && s.enquiries.some((e) => e.id === id);
+  if (l.cls === 'auto_link' && exists(l.enquiryId)) return l.enquiryId;
+  if (l.cls === 'new_enquiry' || l.cls === 'not_enquiry') return null;
+  // Review items: Gemini's second opinion when there is one, else the best-scoring enquiry.
+  if (l.ai && !l.ai.error && l.ai.verdict !== 'unsure') return l.ai.verdict === 'same_conversation' && exists(l.ai.enquiryId) ? l.ai.enquiryId : null;
+  const top = l.candidates[0]?.enquiryId;
+  return exists(top) ? top! : null;
+}
+
+/**
+ * Bulk review: files every pending email where the AI suggests, as if a person had clicked each one.
+ * Security-blocked items (lookalike domain, bank-detail change) stay in the queue for a person.
+ */
+export function acceptAllSuggestions() {
+  const out = update((s) => {
+    let linked = 0, created = 0, held = 0, notEnquiry = 0;
+    for (const l of s.links.filter((x) => x.status === 'pending' && x.cls !== 'header_match')) {
+      if (l.guardrails.some((g) => g.severity === 'block')) {
+        held++;
+        continue;
+      }
+      if (l.cls === 'not_enquiry') {
+        resolveLink(s, l.id, { type: 'ignore' });
+        notEnquiry++;
+        continue;
+      }
+      const target = suggestedTarget(s, l);
+      resolveLink(s, l.id, target ? { type: 'link', enquiryId: target } : { type: 'new' });
+      if (target) linked++;
+      else created++;
+    }
+    return { linked, created, held, notEnquiry };
+  });
+  toast(
+    `Filed ${out.linked + out.created}: ${out.linked} into existing enquiries, ${out.created} as new enquiries` +
+      (out.notEnquiry ? ` · ${out.notEnquiry} fan mail / greetings set aside` : '') +
+      (out.held ? ` · ${out.held} held for security review` : ''),
+  );
+  return out;
+}
+
 /**
  * Deletes every enquiry, thread, email (incoming and sent) and link decision, so the inbox starts empty.
  * Artists, brands and settings (team, domains, thresholds) are kept. Settings → Reset demo data brings the demo back.
@@ -202,7 +245,7 @@ export function clearAllMail() {
 }
 
 /**
- * Start from an EMPTY inbox and replay a realistic stream of 27 emails (first emails, replies, new threads,
+ * Start from an EMPTY inbox and replay a realistic stream of 29 emails (first emails, replies, new threads, fan mail,
  * personal addresses, follow-ups, phishing, spam), so you can watch the enquiries form. Review items are left for you.
  */
 export async function replayStream(onProgress?: (done: number, total: number) => void) {

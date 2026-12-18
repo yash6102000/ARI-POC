@@ -5,7 +5,7 @@ import type { EnquiryStatus, Settings } from '../types';
 import { resetState, update, useAppState } from '../store';
 import { artistOf, brandOf, byDate, emailsOfThread, sortedEnquiries, threadsOf } from '../engine/select';
 import { assess } from '../engine/assist';
-import { aiJudge, clearAllMail, resolve, useBusy } from '../actions';
+import { acceptAllSuggestions, aiJudge, clearAllMail, resolve, useBusy } from '../actions';
 import { llmStatus } from '../lib/llm';
 import { inr, longDate, pct, shortDate } from '../lib/format';
 import { Avatar, Badge, artistColor } from '../components/ui';
@@ -95,6 +95,9 @@ export function ReviewQueue() {
   const [showAll, setShowAll] = useState(false);
   const links = [...s.links].reverse().filter((l) => (showAll ? l.cls !== 'header_match' : l.status === 'pending'));
   const sel = s.links.find((l) => l.id === params.get('link')) ?? links[0];
+  const pendingLinks = s.links.filter((l) => l.status === 'pending' && l.cls !== 'header_match');
+  const pendingCount = pendingLinks.length;
+  const heldCount = pendingLinks.filter((l) => l.guardrails.some((g) => g.severity === 'block')).length;
   const enqTitle = (id?: string | null) => s.enquiries.find((e) => e.id === id)?.title ?? '—';
 
   return (
@@ -102,6 +105,19 @@ export function ReviewQueue() {
       <div className="split-list">
         <div className="page-head">
           <h2>Review queue</h2>
+          {pendingCount > 0 && (
+            <button
+              className="btn primary small-btn"
+              disabled={pendingCount === heldCount}
+              onClick={() =>
+                confirm(
+                  `File all ${pendingCount} pending emails where the AI suggests?${heldCount ? `\n\n${heldCount} blocked for security (lookalike domain or bank-detail change) will stay here for you.` : ''}`,
+                ) && acceptAllSuggestions()
+              }
+            >
+              <Check size={14} /> Accept all ({pendingCount - heldCount})
+            </button>
+          )}
           <label className="small muted">
             <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> show resolved
           </label>
@@ -130,7 +146,7 @@ export function ReviewQueue() {
               <div className="q-badges">
                 <Badge tone={CLS_TONE[l.cls]}>{CLS_LABEL[l.cls]}</Badge>
                 <Badge>{STATUS_LABEL[l.status]}</Badge>
-                <span className="muted small">{pct(l.confidence)}</span>
+                {l.cls !== 'not_enquiry' && <span className="muted small">{pct(l.confidence)}</span>}
               </div>
             </button>
           );
@@ -149,18 +165,30 @@ export function ReviewQueue() {
                       {g.label}: {g.detail}
                     </div>
                   ))}
+                {sel.cls === 'not_enquiry' && (
+                  <p className="small muted">
+                    Looks like fan mail or a greeting, so it was kept out of every enquiry. Confirm, or file it if it is really about business.
+                  </p>
+                )}
                 <div className="decide-actions">
+                  {sel.cls === 'not_enquiry' && (
+                    <button className="btn primary" onClick={() => resolve(sel.id, { type: 'ignore' })}>
+                      <Check size={14} /> Confirm: not an enquiry
+                    </button>
+                  )}
                   {sel.candidates.slice(0, 3).map((c, i) => (
-                    <button key={c.enquiryId} className={`btn ${i === 0 && sel.cls !== 'new_enquiry' ? 'primary' : ''}`} onClick={() => resolve(sel.id, { type: 'link', enquiryId: c.enquiryId })}>
+                    <button key={c.enquiryId} className={`btn ${i === 0 && sel.cls !== 'new_enquiry' && sel.cls !== 'not_enquiry' ? 'primary' : ''}`} onClick={() => resolve(sel.id, { type: 'link', enquiryId: c.enquiryId })}>
                       <Link2 size={14} /> Link to {enqTitle(c.enquiryId)} <span className="muted">({pct(c.score)})</span>
                     </button>
                   ))}
                   <button className={`btn ${sel.cls === 'new_enquiry' ? 'primary' : ''}`} onClick={() => resolve(sel.id, { type: 'new' })}>
                     <Plus size={14} /> {sel.cls === 'new_enquiry' ? 'Confirm as new enquiry' : 'Create new enquiry'}
                   </button>
-                  <button className="btn" onClick={() => resolve(sel.id, { type: 'ignore' })}>
-                    <Trash2 size={14} /> Not an enquiry
-                  </button>
+                  {sel.cls !== 'not_enquiry' && (
+                    <button className="btn" onClick={() => resolve(sel.id, { type: 'ignore' })}>
+                      <Trash2 size={14} /> Not an enquiry
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -333,7 +361,8 @@ function AiOpinionCard({ s, linkId }: { s: ReturnType<typeof useAppState>; linkI
     void llmStatus().then((st) => setEnabled(st.enabled));
   }, []);
   useEffect(() => {
-    if (enabled && link.status === 'pending' && !link.ai) void aiJudge(linkId);
+    // Fan mail / greetings are settled by rule; asking the model would only spend quota.
+    if (enabled && link.status === 'pending' && !link.ai && link.cls !== 'not_enquiry') void aiJudge(linkId);
   }, [enabled, linkId, link.status, !!link.ai]);
   if (enabled === false) return <div className="ai-opinion small muted">AI second opinion is off (set GEMINI_API_KEY or XAI_API_KEY in .env.local).</div>;
   const ai = link.ai;

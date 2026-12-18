@@ -47,9 +47,9 @@ export function evaluate(settings: Partial<Settings> = {}, scenarios = SCENARIOS
     const auto = decision.cls === 'header_match' || decision.cls === 'auto_link';
     const clsOk = sc.expect.cls.includes(decision.cls);
     const targetOk =
-      decision.cls === 'new_enquiry' || sc.expect.enquiryId === undefined || target === sc.expect.enquiryId;
+      decision.cls === 'new_enquiry' || decision.cls === 'not_enquiry' || sc.expect.enquiryId === undefined || target === sc.expect.enquiryId;
     const unsafe = auto && decision.enquiryId !== sc.expect.enquiryId;
-    const missed = !!sc.expect.enquiryId && decision.cls === 'new_enquiry';
+    const missed = !!sc.expect.enquiryId && (decision.cls === 'new_enquiry' || decision.cls === 'not_enquiry');
     const ent = sc.entities;
     const artistOk = ent ? (decision.resolved?.artistId ?? null) === ent.artist : undefined;
     const brandOk = ent ? (decision.resolved?.brand ?? null)?.toLowerCase() === ent.brand?.toLowerCase() : undefined;

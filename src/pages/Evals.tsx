@@ -327,7 +327,7 @@ const VERDICT_TONE: Record<string, 'green' | 'yellow' | 'red' | 'blue'> = {
   correct: 'green', 'suggested-correct': 'green', held: 'blue', 'wrong-attach': 'red', 'wrong-suggestion': 'yellow', duplicate: 'red',
 };
 
-/** 27 emails replayed from an empty inbox, graded against the true conversation of each. */
+/** 29 emails replayed from an empty inbox, graded against the true conversation of each. */
 function StreamReplaySection() {
   const live = useMemo(() => simulate('live'), []);
   const solo = useMemo(() => simulate('end'), []);

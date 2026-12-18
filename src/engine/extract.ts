@@ -1,7 +1,7 @@
 import type { Addr, Evidence, ExtractedSummary, InboundInput, State } from '../types';
 import { isFreemail, isInternalEmail } from './select';
 import {
-  AUTO_REPLY_BODY, AUTO_REPLY_SUBJECT, FOLLOW_UP, NEW_INTENT, PAYMENT_CHANGE, mailDateRefs, refCodes, deliverables, domainOf, fuzzyMention, levenshtein, mentions, normSubject, parseAmounts,
+  AUTO_REPLY_BODY, AUTO_REPLY_SUBJECT, FOLLOW_UP, nonBusinessKind, NEW_INTENT, PAYMENT_CHANGE, mailDateRefs, refCodes, deliverables, domainOf, fuzzyMention, levenshtein, mentions, normSubject, parseAmounts,
   parseForward, phones, splitQuoted, tokens,
 } from './text';
 
@@ -131,6 +131,7 @@ export function extract(input: InboundInput, s: State): Extracted {
     phones: phones(body),
     hasQuote: quoted.length > 0,
     newIntent: NEW_INTENT.test(fresh),
+    nonBusiness: nonBusinessKind(`${input.subject}\n${fresh}`, parseAmounts(fresh).length),
   };
 }
 
@@ -155,4 +156,5 @@ export const summarizeExtracted = (x: Extracted): ExtractedSummary => ({
   followUp: x.followUp,
   refCodes: x.refCodes,
   mailDateRefs: x.mailDateRefs,
+  nonBusiness: x.nonBusiness,
 });

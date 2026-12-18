@@ -560,6 +560,66 @@ export const SCENARIOS: Scenario[] = [
       body: `Hey there!\n\nWant to grow your Instagram? Our proven system adds real followers fast. Reply YES for a free audit.\n\nGrowFast`,
     }),
   },
+  {
+    id: 'fan-next-show',
+    name: 'Fan asks when the next show is',
+    blurb: 'A fan on Gmail names Prateek and a song, and asks about his next show and tickets. Naming the artist is not a deal.',
+    expect: { cls: ['not_enquiry'] },
+    build: () => ({
+      from: { name: 'Riya Sharma', email: 'riya.s1999@gmail.com' },
+      to: [ME],
+      subject: 'Huge fan!!',
+      body: `Hi team,\n\nI am a huge fan of Prateek Kuhad. Cold/Mess got me through college. When is his next show in Mumbai? Are tickets out yet? Please come to Pune too!\n\nLove,\nRiya`,
+    }),
+  },
+  {
+    id: 'fan-greeting',
+    name: 'Fan sends new-year wishes',
+    blurb: 'A greeting to the artist and team, with no request at all.',
+    expect: { cls: ['not_enquiry'] },
+    build: () => ({
+      from: { name: 'Neha Gupta', email: 'neha.gupta@outlook.com' },
+      to: [ME],
+      subject: 'Happy new year',
+      body: `Wishing Anuv Jain and the whole team a very happy new year! Thank you for the music.\n\nNeha`,
+    }),
+  },
+  {
+    id: 'contact-festival-greeting',
+    name: 'Brand contact sends Diwali wishes',
+    blurb: 'Himanshu from Nike starts a new thread only to wish the team. A known contact, but no business: not filed into the Nike deal.',
+    expect: { cls: ['not_enquiry'] },
+    build: () => ({
+      from: HIMANSHU,
+      to: [ME],
+      subject: 'Happy Diwali!',
+      body: `Hi Abhishek,\n\nWishing you and the whole OML team a very happy Diwali!\n\nHimanshu`,
+    }),
+  },
+  {
+    id: 'fan-asks-to-book',
+    name: 'Fan asks to book the artist',
+    blurb: '"Huge fan" plus a booking request and a fee question. Business wording wins, so this is a real enquiry.',
+    expect: { cls: ['new_enquiry', 'review'] },
+    build: () => ({
+      from: { name: 'Kabir Mehta', email: 'kabir.culturalsec@gmail.com' },
+      to: [ME],
+      subject: 'Ritviz for our college fest',
+      body: `Hi,\n\nHuge fan of Ritviz! Can he perform at our college fest in Bengaluru on 21st March? What are his fees?\n\nKabir\nCultural Secretary`,
+    }),
+  },
+  {
+    id: 'contact-greeting-with-business',
+    name: 'Diwali wishes plus a question about the quote',
+    blurb: 'Himanshu wishes the team and asks about the quote for the Reels. The business line keeps it with the Nike deal.',
+    expect: { cls: ['review', 'auto_link'], enquiryId: 'e1' },
+    build: () => ({
+      from: HIMANSHU,
+      to: [ME],
+      subject: 'Happy Diwali!',
+      body: `Hi Abhishek,\n\nWishing you a very happy Diwali! Also, any update on the quote for Prateek's Reels? Finance wants to close this week.\n\nHimanshu`,
+    }),
+  },
 ];
 
 const CATEGORY: Record<string, string> = {
@@ -606,6 +666,11 @@ const CATEGORY: Record<string, string> = {
   'followup-nothing-matches': 'Follow-up references',
   'out-of-office': 'Noise',
   spam: 'Noise',
+  'fan-next-show': 'Not an enquiry',
+  'fan-greeting': 'Not an enquiry',
+  'contact-festival-greeting': 'Not an enquiry',
+  'fan-asks-to-book': 'Not an enquiry',
+  'contact-greeting-with-business': 'Not an enquiry',
 };
 for (const sc of SCENARIOS) sc.category = CATEGORY[sc.id] ?? 'Other';
 
